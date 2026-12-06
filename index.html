@@ -195,7 +195,7 @@ function renderSetup(){
  if(!texts.some(function(t){return t.id===st.text;}))st.text=texts[0].id;
  var cl=creedLines();
  var h='<h1>Invictus <span>Memory Dojo</span></h1><p class="sub">Invictus Martial Arts &middot; '+esc(L.full)+'</p>';
- h+='<div class="row" style="margin-bottom:6px"><span class="desc">Level</span>'+LEVELS.map(function(x){return'<button data-cls="'+x.id+'" class="'+(x.id===st.cls?"sel":"")+'">'+esc(x.name)+'</button>';}).join("")+'</div>';
+ h+='<div class="row" style="margin-bottom:6px"><label class="desc" for="lvl">Level</label><select id="lvl" style="font:inherit;font-size:1rem;padding:9px 12px;border-radius:8px;border:1px solid var(--gold);background:#2b2f39;color:var(--text);min-width:220px">'+LEVELS.map(function(x){return'<option value="'+x.id+'"'+(x.id===st.cls?" selected":"")+'>'+esc(x.name)+'</option>';}).join("")+'</select></div>';
  var rs=resumeInfo();if(rs)h+='<div class="row" style="margin:4px 0 14px"><button class="primary" id="cont">Continue training</button><span class="desc">'+esc(rs.where)+'</span></div>';
  h+='<div class="card"><h3>Belt record</h3><div class="status" id="bstat">'+esc(beltStatus())+'</div><div style="margin-top:8px">';
  cfg.items.forEach(function(it,ix){var r=itemRec(it);h+='<div class="belt"><input type="checkbox" data-belt="'+ix+'" '+(r.done?"checked":"")+' style="transform:scale(1.3)"><span>'+esc(it.label)+'</span><label class="desc">'+esc(it.dateLabel||"Date")+' <input type="date" data-bdate="'+ix+'" value="'+(r.done?esc(r.date||""):"")+'" '+(r.done?"":"disabled")+' max="'+today()+'"></label></div>';});
@@ -220,7 +220,7 @@ function renderSetup(){
  h+='<div class="foot">Methods draw on common scripture-memory advice: say it aloud, chunk it, use first-letter prompts, practise recall, and review on a spaced schedule.</div><div class="foot status" id="sync" style="font-weight:400">'+esc(syncMsg)+'</div>';
  app.innerHTML=h;
 
- app.querySelectorAll("[data-cls]").forEach(function(el){el.onclick=function(){st.cls=el.dataset.cls;save("cls",st.cls);st.text=load("lastText."+st.cls,classTexts()[0].id);st.editCreed=false;render();};});
+ document.getElementById("lvl").onchange=function(){st.cls=this.value;save("cls",st.cls);st.text=load("lastText."+st.cls,classTexts()[0].id);st.editCreed=false;render();};
  app.querySelectorAll("[data-pick]").forEach(function(el){el.onclick=function(){st.text=el.dataset.pick;save("lastText."+st.cls,st.text);st.editCreed=false;render();};});
  app.querySelectorAll("[data-m]").forEach(function(el){el.onchange=function(){var id=el.dataset.m;var on=el.checked;st.methods=METHODS.map(function(m){return m.id;}).filter(function(x){return x===id?on:st.methods.indexOf(x)>=0;});save("methods",st.methods);updateStart();};});
  function updateStart(){var s=document.getElementById("start");if(s)s.disabled=!getText(st.text).lines.length||!st.methods.length;}
