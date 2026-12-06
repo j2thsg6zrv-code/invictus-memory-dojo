@@ -73,8 +73,11 @@ label.chk input{margin-top:5px;transform:scale(1.2)}
 var KEY="invictusDojo.v1.";
 var S={};
 (function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf(KEY)===0){try{S[k.slice(KEY.length)]=JSON.parse(localStorage.getItem(k));}catch(e){}}}}catch(e){}})();
+(function(){try{var m=/^#import=([A-Za-z0-9_-]+)$/.exec(location.hash);if(!m)return;var b=m[1].replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";
+ var obj=JSON.parse(decodeURIComponent(escape(atob(b))));Object.keys(obj).forEach(function(k){S[k]=obj[k];try{localStorage.setItem(KEY+k,JSON.stringify(obj[k]));}catch(e){}});
+ window.__imported=true;history.replaceState(null,"",location.pathname+location.search);}catch(e){}})();
 function load(k,d){return Object.prototype.hasOwnProperty.call(S,k)?S[k]:d;}
-var syncMsg="Progress is saved on this device";
+var syncMsg=window.__imported?"Your saved progress was loaded onto this device":"Progress is saved on this device";
 function save(k,v){S[k]=v;try{localStorage.setItem(KEY+k,JSON.stringify(v));}catch(e){syncMsg="Progress could not be saved in this browser";}}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
 function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
