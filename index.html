@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Invictus Memory Dojo</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <meta name="description" content="Memory training for Invictus Martial Arts students: Bible verses, the Creed, tenets and principles.">
 <style>
 :root{--ink:#16181d;--panel:#20232b;--line:#343844;--text:#eceae4;--muted:#a3a29c;--red:#c8372d;--red2:#e0564b;--gold:#d9a441;--ok:#4caf7a;--bad:#d9534f;}
@@ -25,7 +28,7 @@ button.primary{background:var(--red);border-color:var(--red);color:#fff;font-wei
 button.primary:hover{background:var(--red2)}
 button.sel{outline:2px solid var(--gold);border-color:var(--gold)}
 button:disabled{opacity:.45;cursor:default}
-input[type=text],input[type=date],textarea,select{font:inherit;background:#15171c;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+input[type=text],input[type=date],input[type=email],input[type=password],textarea,select{font:inherit;background:#15171c;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 textarea{width:100%;min-height:110px;resize:vertical}
 label.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-radius:8px;cursor:pointer}
 label.chk:hover{background:#262a33}
@@ -78,7 +81,58 @@ var S={};
  window.__imported=true;history.replaceState(null,"",location.pathname+location.search);}catch(e){}})();
 function load(k,d){return Object.prototype.hasOwnProperty.call(S,k)?S[k]:d;}
 var syncMsg=window.__imported?"Your saved progress was loaded onto this device":"Progress is saved on this device";
-function save(k,v){S[k]=v;try{localStorage.setItem(KEY+k,JSON.stringify(v));}catch(e){syncMsg="Progress could not be saved in this browser";}}
+var FB_CONFIG={apiKey:"AIzaSyBoOh17epD96Xmz195N229stIn4LdTBa2s",authDomain:"invictus-memory-dojo.firebaseapp.com",projectId:"invictus-memory-dojo",storageBucket:"invictus-memory-dojo.firebasestorage.app",messagingSenderId:"55249480387",appId:"1:55249480387:web:bebdea716a10ae44011076"};
+var fbAuth=null,fbDb=null,acct=null,pushT=null,acctMsg="",acctOpen=false,acctEmail="",linkPending=false;
+function save(k,v){S[k]=v;try{localStorage.setItem(KEY+k,JSON.stringify(v));}catch(e){syncMsg="Progress could not be saved in this browser";}if(acct){clearTimeout(pushT);pushT=setTimeout(pushCloud,800);}}
+function setSync(){var e=document.getElementById("sync");if(e)e.textContent=syncMsg;}
+function cloudDoc(uid){return fbDb.collection("progress").doc(uid);}
+function pushCloud(){if(!fbDb||!acct)return Promise.resolve();var uid=acct.id;
+ return cloudDoc(uid).set({json:JSON.stringify(S),updated:new Date().toISOString()}).then(function(){if(!acct||acct.id!==uid)return;syncMsg="Saved to your account at "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});setSync();},
+  function(){syncMsg="Saved on this device (account save failed, will retry on your next change)";setSync();});}
+function mergeData(local,cloud){var out={};Object.keys(local).forEach(function(k){out[k]=local[k];});
+ Object.keys(cloud).forEach(function(k){var a=local[k],b=cloud[k];
+  if(a&&b&&typeof a==="object"&&typeof b==="object"&&!Array.isArray(a)&&/^belt/.test(k)){var m={};Object.keys(a).forEach(function(i){m[i]=a[i];});Object.keys(b).forEach(function(i){if(!m[i]||!m[i].done)m[i]=b[i];});out[k]=m;}
+  else if(a&&b&&/^sched\./.test(k)){out[k]=String(a.last||"")>String(b.last||"")?a:b;}
+  else if(k==="creed"&&!b&&a){out[k]=a;}
+  else out[k]=b;});return out;}
+function applyAll(obj){Object.keys(obj).forEach(function(k){S[k]=obj[k];try{localStorage.setItem(KEY+k,JSON.stringify(obj[k]));}catch(e){}});
+ st.cls=fixCls(load("cls",st.cls));st.methods=load("methods",st.methods);st.text=load("lastText."+st.cls,st.text);}
+function onSignedIn(user){acct={id:user.uid,email:user.email||""};acctOpen=false;acctMsg="";syncMsg="Loading your account...";if(st.screen==="setup")render();
+ cloudDoc(user.uid).get().then(function(snap){var cloud={};if(snap.exists){try{cloud=JSON.parse(snap.data().json||"{}");}catch(e){}}
+  applyAll(mergeData(S,cloud));syncMsg="Synced with your account";if(st.screen==="setup")render();pushCloud();},
+  function(){syncMsg="Signed in, but your saved progress could not be loaded";setSync();});}
+function authErr(e){var c=(e&&e.code)||"";return{"auth/invalid-credential":"That email and password didn't match. Try again, or use the sign-in link.","auth/wrong-password":"That password didn't match. Try again, or use the sign-in link.","auth/user-not-found":"No account with that email yet. Tap Create account.","auth/email-already-in-use":"That email already has an account. Tap Sign in instead.","auth/weak-password":"Use a password of at least 6 characters.","auth/invalid-email":"That email address doesn't look right.","auth/too-many-requests":"Too many tries. Wait a few minutes and try again.","auth/network-request-failed":"No internet connection. Try again when you're online."}[c]||((e&&e.message)||"Something went wrong. Try again.");}
+function finishLink(email){acctMsg="Signing in...";render();
+ fbAuth.signInWithEmailLink(email,location.href).then(function(){linkPending=false;try{localStorage.removeItem("invictusDojo.linkEmail");}catch(e){}history.replaceState(null,"",location.pathname);},
+  function(e){linkPending=false;history.replaceState(null,"",location.pathname);acctOpen=true;acctMsg=authErr(e)+" You can ask for a new sign-in link.";render();});}
+function initAccount(){if(!FB_CONFIG||!window.firebase)return;
+ try{firebase.initializeApp(FB_CONFIG);fbAuth=firebase.auth();fbDb=firebase.firestore();}catch(e){fbAuth=null;fbDb=null;return;}
+ fbAuth.onAuthStateChanged(function(u){if(u){if(!acct||acct.id!==u.uid)onSignedIn(u);}else if(acct){acct=null;}});
+ if(fbAuth.isSignInWithEmailLink(location.href)){var em="";try{em=localStorage.getItem("invictusDojo.linkEmail")||"";}catch(e){}
+  if(em)finishLink(em);else{linkPending=true;acctOpen=true;acctMsg="Enter your email to finish signing in, then tap Finish sign-in.";}}
+ if(st.screen==="setup")render();}
+function acctCard(){if(!fbAuth)return"";
+ if(acct)return'<div class="row" style="margin:-4px 0 10px"><span class="desc">Signed in as <b>'+esc(acct.email)+'</b>. Your progress follows you to any device.</span><button id="signOut">Sign out</button></div>';
+ if(!acctOpen)return'<div class="row" style="margin:-4px 0 10px"><button id="acctOpen">Sign in or create an account</button><span class="desc">to keep your progress on every device</span></div>';
+ return'<div class="card"><h3>Your account</h3><p class="desc" style="margin-top:0">Sign in to keep your progress when you switch phones or computers. Anything already saved on this device is added to your account.</p>'+
+  '<div class="row" style="margin-bottom:8px"><input type="email" id="aEmail" placeholder="Email" autocomplete="email" value="'+esc(acctEmail)+'" style="flex:1;min-width:200px">'+(linkPending?'':'<input type="password" id="aPass" placeholder="Password (6+ characters)" autocomplete="current-password" style="flex:1;min-width:200px">')+'</div>'+
+  '<div class="row">'+(linkPending?'<button class="primary" id="aFinish">Finish sign-in</button>':'<button class="primary" id="aIn">Sign in</button><button id="aUp">Create account</button><button id="aLink">Email me a sign-in link</button>')+'<button id="aCancel">Cancel</button></div>'+
+  (acctMsg?'<p class="status" style="margin-bottom:0">'+esc(acctMsg)+'</p>':'')+'</div>';}
+function acctBind(){if(!fbAuth)return;
+ function msg(t){acctMsg=t;render();}
+ function vals(){acctEmail=(document.getElementById("aEmail").value||"").trim();var pw=document.getElementById("aPass");return{email:acctEmail,password:pw?pw.value:""};}
+ var o=document.getElementById("acctOpen");if(o)o.onclick=function(){acctOpen=true;acctMsg="";render();};
+ var c=document.getElementById("aCancel");if(c)c.onclick=function(){acctOpen=false;linkPending=false;acctMsg="";render();};
+ var so=document.getElementById("signOut");if(so)so.onclick=function(){clearTimeout(pushT);
+  var done=function(){acct=null;try{Object.keys(localStorage).forEach(function(k){if(k.indexOf(KEY)===0&&k!==KEY+"reminder")localStorage.removeItem(k);});}catch(e){}location.reload();};
+  pushCloud().then(function(){return fbAuth.signOut();}).then(done,done);};
+ var i=document.getElementById("aIn");if(i)i.onclick=function(){var v=vals();if(!v.email||!v.password)return msg("Enter your email and password.");
+  msg("Signing in...");fbAuth.signInWithEmailAndPassword(v.email,v.password).catch(function(e){msg(authErr(e));});};
+ var u=document.getElementById("aUp");if(u)u.onclick=function(){var v=vals();if(!v.email||v.password.length<6)return msg("Enter your email and a password of at least 6 characters.");
+  msg("Creating your account...");fbAuth.createUserWithEmailAndPassword(v.email,v.password).catch(function(e){msg(authErr(e));});};
+ var l=document.getElementById("aLink");if(l)l.onclick=function(){var v=vals();if(!v.email)return msg("Enter your email first.");
+  msg("Sending...");fbAuth.sendSignInLinkToEmail(v.email,{url:SITE_URL,handleCodeInApp:true}).then(function(){try{localStorage.setItem("invictusDojo.linkEmail",v.email);}catch(e){}msg("Check your email and tap the sign-in link. Open it on this same device.");},function(e){msg(authErr(e));});};
+ var f=document.getElementById("aFinish");if(f)f.onclick=function(){var v=vals();if(!v.email)return msg("Enter your email first.");finishLink(v.email);};}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
 function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function addDays(iso,n){var p=iso.split("-");var d=new Date(+p[0],p[1]-1,+p[2]+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
@@ -198,6 +252,7 @@ function renderSetup(){
  if(!texts.some(function(t){return t.id===st.text;}))st.text=texts[0].id;
  var cl=creedLines();
  var h='<h1>Invictus <span>Memory Dojo</span></h1><p class="sub">Invictus Martial Arts &middot; '+esc(L.full)+'</p>';
+ h+=acctCard();
  h+='<div class="row" style="margin-bottom:6px"><label class="desc" for="lvl">Level</label><select id="lvl" style="font:inherit;font-size:1rem;padding:9px 12px;border-radius:8px;border:1px solid var(--gold);background:#2b2f39;color:var(--text);min-width:220px">'+LEVELS.map(function(x){return'<option value="'+x.id+'"'+(x.id===st.cls?" selected":"")+'>'+esc(x.name)+'</option>';}).join("")+'</select></div>';
  var rs=resumeInfo(st.cls,st.text),TT=getText(st.text);if(TT.lines.length)h+='<div class="row" style="margin:4px 0 14px"><button class="primary" id="cont">'+(rs?"Continue training":"Start training")+'</button>'+(rs?'<button id="restart">Restart this task</button>':'')+'<span class="desc">'+esc(rs?rs.where:TT.name+" · not started yet")+'</span></div>';
  h+='<div class="card"><h3>Belt record</h3><div class="status" id="bstat">'+esc(beltStatus())+'</div><div style="margin-top:8px">';
@@ -234,6 +289,7 @@ function renderSetup(){
  var cc=document.getElementById("cancelCreed");if(cc)cc.onclick=function(){st.editCreed=false;render();};
  var ec=document.getElementById("editCreed");if(ec)ec.onclick=function(){st.editCreed=true;render();};
  remBind();
+ acctBind();
  var cb=document.getElementById("cont");if(cb)cb.onclick=function(){var r=resumeInfo(st.cls,st.text);st.editCreed=false;if(r){st.screen=r.screen;st.step=r.step;}else{st.screen=st.methods.length?"train":"final";st.step=0;}render();};
  var rb=document.getElementById("restart");if(rb)rb.onclick=function(){st.editCreed=false;st.screen=st.methods.length?"train":"final";st.step=0;render();};
  document.getElementById("start").onclick=function(){st.screen="train";st.step=0;render();};
@@ -442,6 +498,7 @@ function render(){cleanup();if(st.screen==="train"){if(!getText(st.text).lines.l
 function beltLabel(id){var it=beltItem(id);return it?it.label:"";}
 st.text=load("lastText."+st.cls,classTexts()[0].id);
 render();
+initAccount();
 })();
 </script>
 </body>
