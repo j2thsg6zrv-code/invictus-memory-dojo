@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invictus Memory Dojo</title>
+<meta name="description" content="Memory training for Invictus Martial Arts students: Bible verses, the Creed, tenets and principles.">
+<style>
+:root{--ink:#16181d;--panel:#20232b;--line:#343844;--text:#eceae4;--muted:#a3a29c;--red:#c8372d;--red2:#e0564b;--gold:#d9a441;--ok:#4caf7a;--bad:#d9534f;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:1.6rem;margin:.2em 0;letter-spacing:.02em}
+h1 span{color:var(--red2)}
+h2{font-size:1.15rem;margin:1.4em 0 .5em}
+h3{font-size:1rem;margin:.2em 0 .4em}
+.sub{color:var(--muted);margin:0 0 1em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.grid2{grid-template-columns:1fr}}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#2b2f39;color:var(--text);padding:9px 14px}
+button:hover{border-color:#555b6a}
+button.primary{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+button.primary:hover{background:var(--red2)}
+button.sel{outline:2px solid var(--gold);border-color:var(--gold)}
+button:disabled{opacity:.45;cursor:default}
+input[type=text],input[type=date],textarea,select{font:inherit;background:#15171c;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+textarea{width:100%;min-height:110px;resize:vertical}
+label.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-radius:8px;cursor:pointer}
+label.chk:hover{background:#262a33}
+label.chk input{margin-top:5px;transform:scale(1.2)}
+.desc{color:var(--muted);font-size:.9rem}
+.textpick button{flex:1;min-width:150px;text-align:left}
+.verse{font-size:1.25rem;line-height:1.8;font-family:Georgia,'Times New Roman',serif}
+.verse .ln{display:block;margin:.15em 0}
+.hide{color:transparent;border-bottom:2px solid var(--muted);user-select:none}
+.blank{display:inline-block;min-width:3ch;border-bottom:2px solid var(--muted);color:transparent}
+.muted{color:var(--muted)}
+.pill{display:inline-block;font-size:.8rem;padding:2px 8px;border-radius:99px;background:#2b2f39;border:1px solid var(--line);color:var(--muted)}
+.pill.done{background:#1f3a2a;border-color:#2f6b47;color:#9be0b6}
+.progress{height:6px;background:#2b2f39;border-radius:99px;overflow:hidden;margin:8px 0 14px}
+.progress>div{height:100%;background:var(--red)}
+.tok{display:inline-block;margin:4px;padding:6px 10px;border-radius:8px;background:#2b2f39;border:1px solid var(--line);cursor:pointer}
+.tok.used{opacity:.25;cursor:default}
+.zone{min-height:54px;border:1px dashed var(--line);border-radius:10px;padding:6px;margin:8px 0}
+.right{color:var(--ok)} .wrong{color:var(--bad)}
+.gap{width:7.5em;margin:2px}
+.gap.ok{border-color:var(--ok)} .gap.no{border-color:var(--bad)}
+.miss{background:#4a1f1f;color:#ffb3ae;border-radius:4px;padding:0 3px}
+.hit{color:#9be0b6}
+.beat{display:flex;gap:6px;margin:10px 0}
+.beat i{width:16px;height:16px;border-radius:50%;background:#2b2f39;border:1px solid var(--line)}
+.beat i.on{background:var(--gold)}
+.chantln{opacity:.35;transition:opacity .15s}
+.chantln.now{opacity:1;color:var(--gold)}
+.status{font-weight:600;color:var(--gold)}
+.belt{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.belt:first-of-type{border-top:none}
+.counter{font-size:2rem;font-weight:700;color:var(--gold)}
+.opt{display:block;width:100%;text-align:left;margin:6px 0}
+.opt.right{border-color:var(--ok)} .opt.wrong{border-color:var(--bad)}
+.foot{margin-top:24px;font-size:.8rem;color:var(--muted)}
+.foot a{color:var(--muted)}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+(function(){
+"use strict";
+var KEY="invictusDojo.v1.";
+var S={};
+(function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf(KEY)===0){try{S[k.slice(KEY.length)]=JSON.parse(localStorage.getItem(k));}catch(e){}}}}catch(e){}})();
+function load(k,d){return Object.prototype.hasOwnProperty.call(S,k)?S[k]:d;}
+var syncMsg="Progress is saved on this device";
+function save(k,v){S[k]=v;try{localStorage.setItem(KEY+k,JSON.stringify(v));}catch(e){syncMsg="Progress could not be saved in this browser";}}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function addDays(iso,n){var p=iso.split("-");var d=new Date(+p[0],p[1]-1,+p[2]+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function niceDate(iso){if(!iso)return"";var p=iso.split("-");var d=new Date(+p[0],p[1]-1,+p[2]);return d.toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"});}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function norm(w){return w.toLowerCase().replace(/[^a-z0-9']/g,"");}
+function words(s){return s.split(/\s+/).filter(Boolean);}
+
+var VERSE={id:"verse",name:"Bible Verse",ref:"Romans 8:31 (ESV)",lines:["What then shall we say to these things?","If God is for us, who can be against us?"]};
+function creedText(){var t=load("creed","");return t;}
+function creedLines(){return creedText().split(/\n/).map(function(s){return s.trim();}).filter(Boolean);}
+var TENETS_B1=[
+ {id:"love",name:"Love",ref:"Mark 12:30",verse:["And you shall love the Lord your God","with all your heart","and with all your soul","and with all your mind","and with all your strength."]},
+ {id:"joy",name:"Joy",ref:"Psalm 118:24",verse:["This is the day the Lord has made;","let us rejoice and be glad in it."]},
+ {id:"peace",name:"Peace",ref:"Psalm 34:14",verse:["Turn from evil and do good;","seek peace and pursue it."]},
+ {id:"patience",name:"Patience",ref:"Romans 8:25",verse:["But if we hope for what we do not see,","we wait for it with patience."]}];
+var TENETS=[
+ {id:"kindness",name:"Kindness",ref:"Ephesians 4:32",verse:["Be kind to one another,","tender hearted,","forgiving one another","as God in Christ forgave you."]},
+ {id:"goodness",name:"Goodness",ref:"Romans 12:21",verse:["Do not be overcome by evil","but overcome evil with good."]},
+ {id:"faithfulness",name:"Faithfulness",ref:"Proverbs 3:3",verse:["Let love and faithfulness never leave you;","bind them around your neck,","write them on the tablet of your heart."]},
+ {id:"gentleness",name:"Gentleness",ref:"Matthew 11:29",verse:["Take my yoke upon you,","and learn from me,","for I am gentle and lowly in heart,","and you will find rest for your souls."]}];
+var TENETS_B3=[
+ {id:"selfcontrol",name:"Self-Control",ref:"Proverbs 25:28",verse:["A man without self-control","is like a city broken into","and left without walls."]},
+ {id:"integrity",name:"Integrity",ref:"Colossians 3:23",verse:["Whatever you do,","work heartily,","as for the Lord and not for men."]},
+ {id:"perseverance",name:"Perseverance",ref:"Galatians 6:9",verse:["And let us not grow weary of doing good,","for in due season we will reap,","if we do not give up."]},
+ {id:"respect",name:"Respect",ref:"Luke 6:31",verse:["And as you wish that others would do to you,","do so to them."]}];
+var ALL_TENETS=TENETS_B1.concat(TENETS,TENETS_B3);
+var PRINCIPLES=[
+ {n:1,name:"Maintain Situational Orientation"},
+ {n:2,name:"Attempt to Avoid or Defuse Confrontation"},
+ {n:3,name:"Understand the Psychology of the Fight"},
+ {n:4,name:"Rely on Natural Reflexes, Keep It Simple, and Be Efficient"},
+ {n:5,name:"Target Vulnerable Points"},
+ {n:6,name:"Be Simultaneously Offensive and Defensive"},
+ {n:7,name:"Be Continuously Aggressive"},
+ {n:8,name:"Utilize Natural and Improvised Weapons"}];
+function tenetText(t,group){return{id:t.id,name:t.name,ref:t.ref,tenet:true,group:group,lines:[t.name].concat(t.verse,[t.ref]),speak:t.name+". "+t.verse.join(" ")+" "+t.ref};}
+function principleText(p,group,pre){pre=pre||"";var body=p.name.split(/,\s*/);body=body.map(function(x,i){return i<body.length-1?x+",":x;});return{id:pre+"p"+p.n,name:p.name,ref:"Principle #"+p.n,principle:true,num:p.n,group:group,lines:["Principle #"+p.n].concat(body),speak:"Principle number "+p.n+". "+p.name};}
+function principleSet(id,list,title){return{id:id,name:title+" in order",ref:title,lines:list.map(function(p){return"#"+p.n+" "+p.name;}),speak:list.map(function(p){return"Principle number "+p.n+". "+p.name+".";}).join(" ")};}
+var ALL_TENETS_TEXT={id:"tenets12",name:"All 12 tenets",ref:"Tenets and references",lines:ALL_TENETS.map(function(t){return t.name+", "+t.ref;}),speak:ALL_TENETS.map(function(t){return t.name+", "+t.ref+".";}).join(" ")};
+function creedObj(){return{id:"creed",name:"Creed",ref:"Invictus Creed",lines:creedLines()};}
+var P14=PRINCIPLES.slice(0,4),P58=PRINCIPLES.slice(4);
+function intTexts(list,pre,setId,title){return list.map(function(p){return principleText(p,list,pre);}).concat([principleSet(setId,list,title)]);}
+var LEVELS=[
+ {id:"white",name:"White Belt",full:"White Belt Rotation",texts:function(){return[VERSE,creedObj()];},desc:"These are the two requirements for yellow belt."},
+ {id:"b1",name:"Beginning 1",full:"Beginning Rotation 1",texts:function(){return TENETS_B1.map(function(t){return tenetText(t,TENETS_B1);});},desc:"Learn all four tenets: the tenet, its verse and the reference. Each has its own stripe test."},
+ {id:"beginners",name:"Beginning 2",full:"Beginning Rotation 2",texts:function(){return TENETS.map(function(t){return tenetText(t,TENETS);});},desc:"Learn all four tenets: the tenet, its verse and the reference. Each has its own stripe test."},
+ {id:"b3",name:"Beginning 3",full:"Beginning Rotation 3",texts:function(){return TENETS_B3.map(function(t){return tenetText(t,TENETS_B3);});},desc:"Learn all four tenets: the tenet, its verse and the reference. Each has its own stripe test."},
+ {id:"i1",name:"Intermediate 1",full:"Intermediate Rotation 1",texts:function(){return intTexts(P14,"","p1to4","Principles #1–4");},desc:"Memory work: Principles #1 to #4. Learn each principle with its number, then say all four in order. Brown belt testing covers all four intermediate rotations."},
+ {id:"i2",name:"Intermediate 2",full:"Intermediate Rotation 2",texts:function(){return intTexts(P58,"","p5to8","Principles #5–8");},desc:"Memory work: Principles #5 to #8. Learn each principle with its number, then say all four in order. Brown belt testing covers all four intermediate rotations."},
+ {id:"i3",name:"Intermediate 3",full:"Intermediate Rotation 3",texts:function(){return intTexts(P14,"i3","i3p1to4","Principles #1–4");},desc:"Memory work: Principles #1 to #4 again, the same as Intermediate 1. This level keeps its own progress. Brown belt testing covers all four intermediate rotations."},
+ {id:"i4",name:"Intermediate 4",full:"Intermediate Rotation 4",texts:function(){return intTexts(P58,"i4","i4p5to8","Principles #5–8");},desc:"Memory work: Principles #5 to #8 again, the same as Intermediate 2. This level keeps its own progress. Brown belt testing covers all four intermediate rotations."},
+ {id:"adv",name:"Advanced",full:"Advanced Training",texts:function(){return[creedObj(),VERSE,ALL_TENETS_TEXT,principleSet("principles8",PRINCIPLES,"All 8 principles")];},desc:"Advanced Training is about application: the creed, the Bible verse, all tenets and all principles. Keep each one sharp with the final check, and use Make It Yours to write how you apply it."}];
+function level(){for(var i=0;i<LEVELS.length;i++)if(LEVELS[i].id===st.cls)return LEVELS[i];return LEVELS[0];}
+function levelById(id){for(var i=0;i<LEVELS.length;i++)if(LEVELS[i].id===id)return LEVELS[i];return null;}
+function getText(id){if(id==="verse")return VERSE;if(id==="creed")return creedObj();for(var i=0;i<LEVELS.length;i++){var ts=LEVELS[i].texts();for(var j=0;j<ts.length;j++)if(ts[j].id===id)return ts[j];}return VERSE;}
+function classTexts(){return level().texts();}
+
+var METHODS=[
+ {id:"listen",name:"Listen & Echo",d:"Hear it read, then say it aloud five times."},
+ {id:"build",name:"Build Up",d:"Learn one line or four-word chunk at a time and stack them."},
+ {id:"fade",name:"Fade Out",d:"More words disappear each round."},
+ {id:"letters",name:"First Letters",d:"Only the first letter of each word shows."},
+ {id:"gaps",name:"Fill the Gaps",d:"Type the missing words, at three difficulty levels."},
+ {id:"rebuild",name:"Rebuild",d:"Put scrambled words or lines back in order."},
+ {id:"type",name:"Type It",d:"Write it from memory and see which words you missed."},
+ {id:"body",name:"Body Map",d:"Pin each line to a spot on your body and a small move."},
+ {id:"chant",name:"Chant",d:"Say each line on a steady beat, with a hide-text option."},
+ {id:"next",name:"What Comes Next",d:"Pick the right next line; wrong answers swap just one word."},
+ {id:"yours",name:"Make It Yours",d:"Write what it means to you, then tick off teaching it to someone."}
+];
+
+function fixCls(c){c={"i13":"i1","i24":"i2"}[c]||c;return["white","b1","beginners","b3","i1","i2","i3","i4","adv"].indexOf(c)>=0?c:"white";}
+var st={screen:"setup",cls:fixCls(load("cls","white")),text:null,methods:load("methods",METHODS.map(function(m){return m.id;})),step:0,editCreed:false};
+var app=document.getElementById("app");
+
+/* ---------- Review schedule ---------- */
+var INTERVALS=[1,2,4,7,14,30,60];
+function sched(id){return load("sched."+id,{level:0,due:null,last:null});}
+function rate(id,r){var s=sched(id);if(r===0)s.level=0;else if(r===1)s.level=Math.max(0,s.level);else if(r===2)s.level=Math.min(INTERVALS.length-1,s.level+1);else s.level=Math.min(INTERVALS.length-1,s.level+2);
+ var days=r===0?1:INTERVALS[s.level];s.last=today();s.due=addDays(today(),days);save("sched."+id,s);return s;}
+function dueLabel(id){var s=sched(id);if(!s.due)return"Not started yet";if(s.due<=today())return"Review due today";return"Next review "+niceDate(s.due);}
+
+/* ---------- Belt record ---------- */
+function stripes(list,key,fmt,pre){return list.map(function(t){return{id:t.id||((pre||"")+"p"+t.n),key:key,label:fmt(t)};});}
+function tier(key,pairs){var out=[];pairs.forEach(function(p){out.push({id:p[0],key:key,tier:true,label:p[2]+" belt test passed"+(p[3]?" ("+p[3]+")":"")});out.push({id:p[1],key:key,tier:true,label:p[2]+" belt received",dateLabel:"Date received"});});return out;}
+var BEG_TIER=tier("beltB",[["btest","received","Yellow"],["otest","oreceived","Orange"],["sotest","soreceived","Senior Orange"]]);
+var INT_TIER=tier("beltI",[["gtest","greceived","Green"],["sgtest","sgreceived","Senior Green"],["bltest","blreceived","Blue"],["sbtest","sbreceived","Senior Blue"],["brtest","brreceived","Brown","by invitation, all four rotations"]]);
+var ADV_TIER=tier("beltA",[["sbrtest","sbrreceived","Senior Brown","by invitation"],["bktest","bkreceived","Black","by invitation"]]);
+function tStripe(t){return t.name+" stripe test passed";}
+function pStripe(p){return"Principle #"+p.n+" stripe test passed";}
+var BELTS={white:{key:"belt",items:[{id:"verse",label:"Invictus Bible Verse complete"},{id:"creed",label:"Invictus Creed complete"},{id:"test",label:"White belt test passed"},{id:"yellow",label:"Yellow belt received",dateLabel:"Date received"}].map(function(x){x.key="belt";return x;})},
+ b1:{items:stripes(TENETS_B1,"beltB1",tStripe).concat(BEG_TIER),n:4},
+ beginners:{items:stripes(TENETS,"beltB",tStripe).concat(BEG_TIER),n:4},
+ b3:{items:stripes(TENETS_B3,"beltB3",tStripe).concat(BEG_TIER),n:4},
+ i1:{items:stripes(P14,"beltI13",pStripe).concat(INT_TIER),n:4},
+ i2:{items:stripes(P58,"beltI24",pStripe).concat(INT_TIER),n:4},
+ i3:{items:stripes(P14,"beltI3",pStripe,"i3").concat(INT_TIER),n:4},
+ i4:{items:stripes(P58,"beltI4",pStripe,"i4").concat(INT_TIER),n:4},
+ adv:{items:[{id:"creed",key:"beltA",label:"Creed application stripe passed"},{id:"verse",key:"beltA",label:"Bible Verse application stripe passed"},{id:"tenets12",key:"beltA",label:"All tenets application stripe passed"},{id:"principles8",key:"beltA",label:"All principles application stripe passed"}].concat(ADV_TIER),n:4}};
+function beltCfg(){return BELTS[st.cls]||BELTS.white;}
+function beltItem(id){return beltCfg().items.filter(function(x){return x.id===id;})[0];}
+function itemRec(it){if(!it)return{};return load(it.key,{})[it.id]||{};}
+function setRec(it,v){var b=load(it.key,{});b=JSON.parse(JSON.stringify(b));if(v)b[it.id]=v;else delete b[it.id];save(it.key,b);}
+function beltStatus(){var cfg=beltCfg();if(st.cls!=="white"){var tiers=cfg.items.filter(function(x){return x.tier;});for(var q=tiers.length-1;q>=0;q--){var r=itemRec(tiers[q]);if(r.done)return tiers[q].label.replace(/ \(.*\)$/,"")+" on "+niceDate(r.date);}var st2=cfg.items.filter(function(x){return!x.tier;});var k=st2.filter(function(x){return itemRec(x).done;}).length;return k+" of "+st2.length+" stripes checked off";}
+ var b=load("belt",{});if(b.yellow&&b.yellow.done)return"Yellow belt received on "+niceDate(b.yellow.date);if(b.test&&b.test.done)return"White belt test passed on "+niceDate(b.test.date);
+ var n=(b.verse&&b.verse.done?1:0)+(b.creed&&b.creed.done?1:0);
+ if(n===2)return"Both requirements complete. Ready for the white belt test.";
+ return n+" of 2 yellow belt requirements complete";}
+
+/* ---------- Review due across all levels ---------- */
+function dueList(){var seen={},out=[];LEVELS.forEach(function(L){L.texts().forEach(function(t){if(seen[t.id])return;seen[t.id]=1;var s=sched(t.id);if(s.due&&s.due<=today())out.push({lvl:L,t:t});});});return out;}
+
+/* ---------- Setup screen ---------- */
+function renderSetup(){
+ var cfg=beltCfg(),L=level(),texts=classTexts(),beg=st.cls!=="white";
+ if(!texts.some(function(t){return t.id===st.text;}))st.text=texts[0].id;
+ var cl=creedLines();
+ var h='<h1>Invictus <span>Memory Dojo</span></h1><p class="sub">Invictus Martial Arts &middot; '+esc(L.full)+'</p>';
+ h+='<div class="row" style="margin-bottom:6px"><span class="desc">Level</span>'+LEVELS.map(function(x){return'<button data-cls="'+x.id+'" class="'+(x.id===st.cls?"sel":"")+'">'+esc(x.name)+'</button>';}).join("")+'</div>';
+ h+='<div class="card"><h3>Belt record</h3><div class="status" id="bstat">'+esc(beltStatus())+'</div><div style="margin-top:8px">';
+ cfg.items.forEach(function(it,ix){var r=itemRec(it);h+='<div class="belt"><input type="checkbox" data-belt="'+ix+'" '+(r.done?"checked":"")+' style="transform:scale(1.3)"><span>'+esc(it.label)+'</span><label class="desc">'+esc(it.dateLabel||"Date")+' <input type="date" data-bdate="'+ix+'" value="'+(r.done?esc(r.date||""):"")+'" '+(r.done?"":"disabled")+' max="'+today()+'"></label></div>';});
+ h+='</div></div>';
+ if(st.cls==="adv"){var dl=dueList();h+='<div class="card"><h3>Review due across all levels</h3>'+(dl.length?'<p class="desc">These are due today. Do a final check on each to keep it sharp.</p>'+dl.map(function(d,i){return'<div class="belt"><span class="pill">'+esc(d.lvl.name)+'</span><span>'+esc(d.t.name)+'</span><button data-due="'+i+'">Review</button></div>';}).join(""):'<p class="desc" style="margin:0">Nothing is due today. Anything you have passed a final check on, in any level, shows up here when its review comes due.</p>')+'</div>';}
+ h+='<h2>1. Choose your text</h2><p class="desc">'+esc(L.desc)+'</p><div class="grid2">';
+ texts.forEach(function(t){var r=itemRec(beltItem(t.id));
+  h+='<div class="card" style="margin:0"><div class="row" style="justify-content:space-between"><h3>'+esc(t.name)+'</h3>'+(r.done?'<span class="pill done">'+(beg?"Stripe passed ":"Completed ")+esc(niceDate(r.date))+'</span>':'<span class="pill">In training</span>')+'</div><div class="desc">'+esc(t.ref)+'</div><div class="desc">'+esc(dueLabel(t.id))+'</div><div style="margin-top:10px"><button data-pick="'+t.id+'" class="'+(st.text===t.id?"sel":"")+'">'+(st.text===t.id?"Selected":"Select")+'</button></div></div>';});
+ h+='</div>';
+ var T=getText(st.text);
+ h+='<div class="card">';
+ if(st.text==="creed"&&(st.editCreed||!cl.length)){
+  h+='<h3>Your creed</h3><p class="desc">Paste or type the creed, one line per line, exactly as you say it.</p><textarea id="creedBox" placeholder="Line one of the creed&#10;Line two...">'+esc(creedText())+'</textarea><div class="row" style="margin-top:8px"><button class="primary" id="saveCreed">Save creed</button>'+(cl.length?'<button id="cancelCreed">Cancel</button>':'')+'</div>';
+ }else{
+  h+='<div class="row" style="justify-content:space-between"><h3>'+esc(T.tenet?T.name+" · "+T.ref:T.ref)+'</h3>'+(st.text==="creed"?'<button id="editCreed">Edit creed</button>':'')+'</div><div class="verse">'+T.lines.map(function(l){return'<span class="ln">'+esc(l)+'</span>';}).join("")+'</div>';
+ }
+ h+='</div>';
+ h+='<h2>2. Tick the methods you want</h2><div class="card"><div class="row" style="margin-bottom:6px"><button id="allM">Select all</button><button id="noneM">Clear</button></div>';
+ METHODS.forEach(function(m){h+='<label class="chk"><input type="checkbox" data-m="'+m.id+'" '+(st.methods.indexOf(m.id)>=0?"checked":"")+'><span><b>'+esc(m.name)+'</b><br><span class="desc">'+esc(m.d)+'</span></span></label>';});
+ h+='</div><div class="row"><button class="primary" id="start" '+(!T.lines.length||!st.methods.length?"disabled":"")+'>Start training</button><button id="final" '+(!T.lines.length?"disabled":"")+'>Skip to final check</button></div>';
+ if(!T.lines.length)h+='<p class="desc">Add the creed above to start training on it.</p>';
+ h+='<div class="foot">Methods draw on common scripture-memory advice: say it aloud, chunk it, use first-letter prompts, practise recall, and review on a spaced schedule.</div><div class="foot status" id="sync" style="font-weight:400">'+esc(syncMsg)+'</div>';
+ app.innerHTML=h;
+
+ app.querySelectorAll("[data-cls]").forEach(function(el){el.onclick=function(){st.cls=el.dataset.cls;save("cls",st.cls);st.text=load("lastText."+st.cls,classTexts()[0].id);st.editCreed=false;render();};});
+ app.querySelectorAll("[data-pick]").forEach(function(el){el.onclick=function(){st.text=el.dataset.pick;save("lastText."+st.cls,st.text);st.editCreed=false;render();};});
+ app.querySelectorAll("[data-m]").forEach(function(el){el.onchange=function(){var id=el.dataset.m;var on=el.checked;st.methods=METHODS.map(function(m){return m.id;}).filter(function(x){return x===id?on:st.methods.indexOf(x)>=0;});save("methods",st.methods);updateStart();};});
+ function updateStart(){var s=document.getElementById("start");if(s)s.disabled=!getText(st.text).lines.length||!st.methods.length;}
+ document.getElementById("allM").onclick=function(){st.methods=METHODS.map(function(m){return m.id;});save("methods",st.methods);render();};
+ document.getElementById("noneM").onclick=function(){st.methods=[];save("methods",st.methods);render();};
+ var sc=document.getElementById("saveCreed");if(sc)sc.onclick=function(){save("creed",document.getElementById("creedBox").value);st.editCreed=false;render();};
+ var cc=document.getElementById("cancelCreed");if(cc)cc.onclick=function(){st.editCreed=false;render();};
+ var ec=document.getElementById("editCreed");if(ec)ec.onclick=function(){st.editCreed=true;render();};
+ document.getElementById("start").onclick=function(){st.screen="train";st.step=0;render();};
+ document.getElementById("final").onclick=function(){st.screen="final";render();};
+ app.querySelectorAll("[data-belt]").forEach(function(el){el.onchange=function(){var it=beltCfg().items[+el.dataset.belt];setRec(it,el.checked?{done:true,date:today()}:null);render();};});
+ var dl2=st.cls==="adv"?dueList():[];app.querySelectorAll("[data-due]").forEach(function(el){el.onclick=function(){var d=dl2[+el.dataset.due];st.cls=d.lvl.id;save("cls",st.cls);st.text=d.t.id;save("lastText."+st.cls,st.text);st.screen="final";render();};});
+ app.querySelectorAll("[data-bdate]").forEach(function(el){el.onchange=function(){var it=beltCfg().items[+el.dataset.bdate];var r=itemRec(it);if(r.done&&el.value){setRec(it,{done:true,date:el.value});render();}};});
+}
+
+/* ---------- Training shell ---------- */
+var stopper=null;
+function cleanup(){if(stopper){stopper();stopper=null;}try{speechSynthesis.cancel();}catch(e){}}
+function renderTrain(){
+ var T=getText(st.text);var list=METHODS.filter(function(m){return st.methods.indexOf(m.id)>=0;});
+ var m=list[st.step];
+ var h='<div class="row" style="justify-content:space-between"><button id="back">&larr; Setup</button><span class="pill">'+esc(T.ref)+'</span></div>';
+ h+='<div class="progress"><div style="width:'+Math.round(st.step/list.length*100)+'%"></div></div>';
+ h+='<div class="desc">Method '+(st.step+1)+' of '+list.length+'</div><h1>'+esc(m.name)+'</h1><p class="sub">'+esc(m.d)+'</p><div class="card" id="mbody"></div>';
+ h+='<div class="row" style="justify-content:space-between"><button id="prev" '+(st.step===0?"disabled":"")+'>Previous</button><button class="primary" id="nextM">'+(st.step===list.length-1?"Go to final check":"Next method")+'</button></div>';
+ app.innerHTML=h;
+ document.getElementById("back").onclick=function(){cleanup();st.screen="setup";render();};
+ document.getElementById("prev").onclick=function(){cleanup();st.step--;render();};
+ document.getElementById("nextM").onclick=function(){cleanup();if(st.step<list.length-1){st.step++;}else{st.screen="final";}render();window.scrollTo(0,0);};
+ M[m.id](document.getElementById("mbody"),T);
+}
+
+function lineHTML(lines,fn){return'<div class="verse">'+lines.map(function(l,li){return'<span class="ln">'+words(l).map(function(w,wi){return fn(w,li,wi);}).join(" ")+'</span>';}).join("")+'</div>';}
+function flat(T){var a=[];T.lines.forEach(function(l,li){words(l).forEach(function(w,wi){a.push({w:w,li:li,wi:wi});});});return a;}
+function chunks(T){if(T.lines.length>1)return T.lines.slice();var ws=words(T.lines[0]),c=[];for(var i=0;i<ws.length;i+=4)c.push(ws.slice(i,i+4).join(" "));return c;}
+
+var M={};
+/* Listen & Echo */
+M.listen=function(el,T){var n=0;var full=T.lines.join(" ");
+ el.innerHTML='<div class="verse">'+T.lines.map(function(l){return'<span class="ln">'+esc(l)+'</span>';}).join("")+'</div><div class="row" style="margin:12px 0"><button class="primary" id="play">&#9654; Listen</button><select id="rate"><option value="0.75">Slow</option><option value="0.95" selected>Normal</option></select></div><div class="desc" id="ttsnote"></div><h3>Now say it aloud</h3><div class="row"><span class="counter" id="cnt">0</span><span class="muted">/ 5 times</span><button id="said">I said it</button><button id="reset">Reset</button></div><div id="doneMsg" class="right"></div>';
+ var cnt=el.querySelector("#cnt"),dm=el.querySelector("#doneMsg");
+ el.querySelector("#play").onclick=function(){try{if(!("speechSynthesis" in window))throw 0;speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(T.speak||(T.ref.replace(/\(.*\)/,"")+". "+full));u.rate=parseFloat(el.querySelector("#rate").value);speechSynthesis.speak(u);}catch(e){el.querySelector("#ttsnote").textContent="Your browser didn't allow voice playback. Read it aloud slowly instead.";}};
+ el.querySelector("#said").onclick=function(){if(n<5)n++;cnt.textContent=n;if(n>=5)dm.textContent="Five times. Well done.";};
+ el.querySelector("#reset").onclick=function(){n=0;cnt.textContent=0;dm.textContent="";};
+};
+/* Build Up */
+M.build=function(el,T){var c=chunks(T),k=1,hidden=false;
+ function draw(){el.innerHTML='<div class="desc">Chunk '+k+' of '+c.length+'. Say what you see, then add the next piece.</div><div class="verse" style="margin:10px 0">'+c.slice(0,k).map(function(x,i){return'<span class="ln'+(i===k-1?'" style="color:var(--gold)':'')+'">'+(hidden?'<span class="hide">'+esc(x)+'</span>':esc(x))+'</span>';}).join("")+'</div><div class="row"><button id="less" '+(k<=1?"disabled":"")+'>Back</button><button class="primary" id="more" '+(k>=c.length?"disabled":"")+'>Add next chunk</button><button id="hid">'+(hidden?"Show text":"Hide and say it")+'</button></div>'+(k>=c.length?'<p class="right">All chunks stacked. Hide it and say the whole thing.</p>':'');
+  el.querySelector("#less").onclick=function(){k--;hidden=false;draw();};el.querySelector("#more").onclick=function(){k++;hidden=false;draw();};el.querySelector("#hid").onclick=function(){hidden=!hidden;draw();};}
+ draw();};
+/* Fade Out */
+M.fade=function(el,T){var f=flat(T),order=shuffle(f.map(function(_,i){return i;})),rounds=5,r=0;
+ function draw(){var hideN=Math.round(f.length*r/rounds);var hs={};order.slice(0,hideN).forEach(function(i){hs[i]=1;});var idx=0;
+  el.innerHTML='<div class="desc">Round '+(r+1)+' of '+(rounds+1)+'. Say the whole text, filling in what\'s missing.</div>'+lineHTML(T.lines,function(w){var i=idx++;return hs[i]?'<span class="hide">'+esc(w)+'</span>':esc(w);})+'<div class="row" style="margin-top:10px"><button id="pr" '+(r===0?"disabled":"")+'>Fewer hidden</button><button class="primary" id="nx" '+(r>=rounds?"disabled":"")+'>Hide more</button><button id="peek">Peek</button></div>';
+  el.querySelector("#pr").onclick=function(){r--;draw();};el.querySelector("#nx").onclick=function(){r++;draw();};
+  el.querySelector("#peek").onclick=function(){el.querySelectorAll(".hide").forEach(function(s){s.classList.toggle("hide");s.classList.add("peeked");});};}
+ draw();};
+/* First Letters */
+M.letters=function(el,T){var show=false;
+ function draw(){el.innerHTML=lineHTML(T.lines,function(w){if(show)return esc(w);var m=w.match(/^([^A-Za-z0-9]*)([A-Za-z0-9])[A-Za-z0-9'’-]*(.*)$/);return m?esc(m[1]+m[2]+m[3]):esc(w);})+'<div class="row" style="margin-top:10px"><button id="tg">'+(show?"Back to first letters":"Reveal full text")+'</button></div><p class="desc">Say each word from its first letter. Reveal only to check.</p>';el.querySelector("#tg").onclick=function(){show=!show;draw();};}
+ draw();};
+/* Fill the Gaps */
+M.gaps=function(el,T){var f=flat(T),level=0,pct=[.25,.5,.8],blanks;
+ function pick(){var cand=f.map(function(_,i){return i;}).filter(function(i){return norm(f[i].w).length>0;});blanks={};shuffle(cand).slice(0,Math.max(1,Math.round(cand.length*pct[level]))).forEach(function(i){blanks[i]=1;});}
+ function draw(){var idx=0;el.innerHTML='<div class="row" style="margin-bottom:10px">'+["Easy","Medium","Hard"].map(function(n,i){return'<button data-lv="'+i+'" class="'+(i===level?"sel":"")+'">'+n+'</button>';}).join("")+'</div>'+lineHTML(T.lines,function(w){var i=idx++;if(!blanks[i])return esc(w);var p=w.match(/^([^A-Za-z0-9]*)(.*?)([^A-Za-z0-9']*)$/);return esc(p[1])+'<input type="text" class="gap" data-i="'+i+'" autocomplete="off" autocapitalize="off">'+esc(p[3]);})+'<div class="row" style="margin-top:10px"><button class="primary" id="chk">Check</button><button id="new">New gaps</button><button id="ans">Show answers</button></div><div id="res" style="margin-top:8px"></div>';
+  el.querySelectorAll("[data-lv]").forEach(function(b){b.onclick=function(){level=+b.dataset.lv;pick();draw();};});
+  el.querySelector("#new").onclick=function(){pick();draw();};
+  el.querySelector("#chk").onclick=function(){var ok=0,n=0;el.querySelectorAll(".gap").forEach(function(g){n++;var good=norm(g.value)===norm(f[+g.dataset.i].w);g.classList.toggle("ok",good);g.classList.toggle("no",!good);if(good)ok++;});el.querySelector("#res").innerHTML='<span class="'+(ok===n?"right":"muted")+'">'+ok+' of '+n+' correct'+(ok===n?". Try a harder level.":"")+'</span>';};
+  el.querySelector("#ans").onclick=function(){el.querySelectorAll(".gap").forEach(function(g){g.value=f[+g.dataset.i].w.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9']+$/g,"");});};}
+ pick();draw();};
+/* Rebuild */
+M.rebuild=function(el,T){var mode=T.lines.length>1?"lines":"words",li=0,pool,placed;
+ function setup(){var items=mode==="lines"?T.lines.slice():words(T.lines[li]);pool=shuffle(items.map(function(t,i){return{t:t,i:i};}));if(pool.length>1&&pool.every(function(p,i){return p.i===i;}))pool.reverse();placed=[];}
+ function draw(){var target=mode==="lines"?T.lines.length:words(T.lines[li]).length;
+  var h='<div class="row" style="margin-bottom:8px">'+(T.lines.length>1?'<button data-mode="lines" class="'+(mode==="lines"?"sel":"")+'">Lines</button>':'')+'<button data-mode="words" class="'+(mode==="words"?"sel":"")+'">Words</button>'+(mode==="words"&&T.lines.length>1?'<select id="lsel">'+T.lines.map(function(_,i){return'<option value="'+i+'" '+(i===li?"selected":"")+'>Line '+(i+1)+'</option>';}).join("")+'</select>':'')+'</div>';
+  h+='<div class="desc">Tap in order. Tap a placed piece to send it back.</div><div class="zone" id="zone">'+placed.map(function(p,k){return'<span class="tok" data-back="'+k+'">'+esc(p.t)+'</span>';}).join(mode==="lines"?"<br>":"")+'</div><div>'+pool.map(function(p,k){var used=placed.indexOf(p)>=0;return'<span class="tok'+(used?" used":"")+'" data-k="'+k+'">'+esc(p.t)+'</span>';}).join(mode==="lines"?"<br>":"")+'</div>';
+  var msg="";if(placed.length===target){var ok=placed.every(function(p,i){return p.i===i;});msg=ok?'<p class="right">Perfect order.</p>':'<p class="wrong">Not quite. Tap pieces to move them back and try again.</p>';}
+  h+=msg+'<div class="row"><button id="shuf">Shuffle again</button></div>';el.innerHTML=h;
+  el.querySelectorAll("[data-mode]").forEach(function(b){b.onclick=function(){mode=b.dataset.mode;setup();draw();};});
+  var ls=el.querySelector("#lsel");if(ls)ls.onchange=function(){li=+ls.value;setup();draw();};
+  el.querySelectorAll("[data-k]").forEach(function(s){s.onclick=function(){var p=pool[+s.dataset.k];if(placed.indexOf(p)<0){placed.push(p);draw();}};});
+  el.querySelectorAll("[data-back]").forEach(function(s){s.onclick=function(){placed.splice(+s.dataset.back,1);draw();};});
+  el.querySelector("#shuf").onclick=function(){setup();draw();};}
+ setup();draw();};
+/* Type It */
+M.type=function(el,T){el.innerHTML='<textarea id="ti" placeholder="Type the whole text from memory..." autocapitalize="sentences"></textarea><div class="row" style="margin-top:8px"><button class="primary" id="chk">Check</button><button id="clr">Clear</button></div><div id="out" style="margin-top:10px"></div>';
+ el.querySelector("#chk").onclick=function(){var typed=words(el.querySelector("#ti").value).map(norm).filter(Boolean);var orig=flat(T);
+  // LCS between original words and typed words
+  var a=orig.map(function(o){return norm(o.w);}),b=typed,n=a.length,m=b.length,dp=[];for(var i=0;i<=n;i++){dp.push(new Array(m+1).fill(0));}
+  for(i=n-1;i>=0;i--)for(var j=m-1;j>=0;j--)dp[i][j]=a[i]===b[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  var hit={};i=0;j=0;while(i<n&&j<m){if(a[i]===b[j]){hit[i]=1;i++;j++;}else if(dp[i+1][j]>=dp[i][j+1])i++;else j++;}
+  var idx=0,got=Object.keys(hit).length;
+  el.querySelector("#out").innerHTML='<div class="'+(got===n?"right":"muted")+'">'+got+' of '+n+' words in the right order'+(got===n?". Flawless.":". Missed words are highlighted.")+'</div>'+lineHTML(T.lines,function(w){var k=idx++;return hit[k]?'<span class="hit">'+esc(w)+'</span>':'<span class="miss">'+esc(w)+'</span>';});};
+ el.querySelector("#clr").onclick=function(){el.querySelector("#ti").value="";el.querySelector("#out").innerHTML="";};};
+/* Body Map */
+var SPOTS=["Top of head","Forehead","Eyes","Ears","Mouth","Chin","Neck","Shoulders","Heart","Arms","Hands","Stomach","Hips","Knees","Feet"];
+M.body=function(el,T){var key="body."+T.id;var data=load(key,{});var units=chunks(T);
+ el.innerHTML='<p class="desc">Give each line a place on your body and a small move. Then say the text while touching each spot in order.</p>'+units.map(function(u,i){var d=data[i]||{};return'<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="verse" style="font-size:1.05rem">'+esc(u)+'</div><div class="row" style="margin-top:6px"><select data-spot="'+i+'"><option value="">Choose a spot</option>'+SPOTS.map(function(s){return'<option '+(d.spot===s?"selected":"")+'>'+s+'</option>';}).join("")+'</select><input type="text" data-move="'+i+'" placeholder="Move, e.g. tap twice" value="'+esc(d.move||"")+'" style="flex:1;min-width:150px"></div></div>';}).join("")+'<div class="row" style="margin-top:10px"><button class="primary" id="drill">Drill it</button></div><div id="drillOut"></div>';
+ function upd(){units.forEach(function(_,i){data[i]={spot:el.querySelector('[data-spot="'+i+'"]').value,move:el.querySelector('[data-move="'+i+'"]').value};});save(key,data);}
+ el.querySelectorAll("select,input").forEach(function(x){x.onchange=upd;x.oninput=upd;});
+ el.querySelector("#drill").onclick=function(){upd();var k=0;var out=el.querySelector("#drillOut");
+  function step(){var d=data[k]||{};out.innerHTML='<div class="card" style="background:#15171c"><div class="desc">Spot '+(k+1)+' of '+units.length+'</div><h3>'+esc(d.spot||"(no spot chosen)")+(d.move?' &middot; '+esc(d.move):'')+'</h3><p class="desc">Touch the spot, do the move, say the line. Then reveal.</p><div class="verse hidden" id="rv">'+esc(units[k])+'</div><div class="row"><button id="rvb">Reveal</button><button class="primary" id="nk">'+(k<units.length-1?"Next spot":"Done")+'</button></div></div>';
+   out.querySelector("#rvb").onclick=function(){out.querySelector("#rv").classList.remove("hidden");};
+   out.querySelector("#nk").onclick=function(){if(k<units.length-1){k++;step();}else out.innerHTML='<p class="right">Body map drilled. Run it once more without looking.</p>';};}
+  step();};};
+/* Chant */
+M.chant=function(el,T){var units=chunks(T),bpm=80,hideT=false,timer=null,ctx=null,beat=0,ln=0;
+ el.innerHTML='<div class="row"><label>Tempo <input type="range" id="bpm" min="50" max="120" value="80"> <span id="bv">80</span> bpm</label><label class="row"><input type="checkbox" id="hd"> Hide text</label></div><div class="beat" id="bt"><i></i><i></i><i></i><i></i></div><div class="verse" id="cl">'+units.map(function(u,i){return'<span class="ln chantln" data-l="'+i+'">'+esc(u)+'</span>';}).join("")+'</div><div class="row" style="margin-top:10px"><button class="primary" id="go">Start beat</button></div><p class="desc">Each line gets one bar of four beats. Say it on the beat.</p>';
+ function click(acc){try{if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();var o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=acc?1100:750;g.gain.setValueAtTime(.25,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.08);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.09);}catch(e){}}
+ function tick(){var dots=el.querySelectorAll("#bt i");dots.forEach(function(d,i){d.classList.toggle("on",i===beat);});
+  if(beat===0){el.querySelectorAll(".chantln").forEach(function(s,i){s.classList.toggle("now",i===ln);s.style.visibility=(hideT&&i!==ln)?"hidden":"";if(hideT&&i===ln)s.innerHTML='<span class="hide">'+esc(units[i])+'</span>';else s.textContent=units[i];});}
+  click(beat===0);beat=(beat+1)%4;if(beat===0)ln=(ln+1)%units.length;}
+ function stop(){if(timer){clearInterval(timer);timer=null;}el.querySelector("#go").textContent="Start beat";}
+ el.querySelector("#go").onclick=function(){if(timer){stop();return;}try{if(ctx&&ctx.state==="suspended")ctx.resume();}catch(e){}beat=0;ln=0;tick();timer=setInterval(tick,60000/bpm);this.textContent="Stop";};
+ el.querySelector("#bpm").oninput=function(){bpm=+this.value;el.querySelector("#bv").textContent=bpm;if(timer){clearInterval(timer);timer=setInterval(tick,60000/bpm);}};
+ el.querySelector("#hd").onchange=function(){hideT=this.checked;if(!timer)el.querySelectorAll(".chantln").forEach(function(s,i){s.style.visibility="";s.innerHTML=hideT?'<span class="hide">'+esc(units[i])+'</span>':esc(units[i]);});};
+ stopper=function(){stop();try{if(ctx)ctx.close();}catch(e){}};};
+/* What Comes Next */
+var SWAP={heart:["mind","soul","hands"],mind:["heart","soul","eyes"],god:["Christ","the Lord","heaven"],us:["me","them","you"],who:["what","which","whom"],against:["before","beside","without"],for:["with","to","by"],shall:["should","will","can"],say:["do","think","pray"],things:["words","days","ways"],response:["answer","return","reply"],honesty:["honor","humility","courage"],strength:["power","courage","honor"],never:["always","rarely","seldom"],always:["never","often","only"]};
+var GENERIC=["mind","heart","word","life","path","truth","light","day","hand","faith","honor","spirit","way","time","home"];
+function swapOne(line,all){var ws=words(line);var cand=ws.map(function(w,i){return i;}).filter(function(i){return norm(ws[i]).length>=2;});cand=shuffle(cand);
+ for(var t=0;t<cand.length;t++){var i=cand[t],core=norm(ws[i]);var opts=SWAP[core]||GENERIC.concat(all.filter(function(x){return x!==core&&x.length>=3;}));opts=shuffle(opts).filter(function(o){return o.toLowerCase()!==core;});if(!opts.length)continue;
+  var rep=opts[0];var m=ws[i].match(/^([^A-Za-z0-9]*)([A-Za-z0-9'’]+)(.*)$/);if(!m)continue;if(/^[A-Z]/.test(m[2]))rep=rep.charAt(0).toUpperCase()+rep.slice(1);var nw=ws.slice();nw[i]=m[1]+rep+m[3];var s=nw.join(" ");if(s!==line)return s;}
+ return line+"!";}
+M.next=function(el,T){var units=chunks(T);var all=flat(T).map(function(o){return norm(o.w);});var score=0,answered=false,q=0;
+ function oneWord(c){var o=[c],g=0;while(o.length<4&&g<40){g++;var d=swapOne(c,all);if(o.indexOf(d)<0)o.push(d);}return o;}
+ var qs=units.map(function(u,i){return{prompt:i===0?"How does it begin?":"What comes next after:",ctx:i>0?units[i-1]:null,correct:u,opts:function(){return oneWord(u);}};});
+ if(T.tenet&&T.group){var G=T.group,me=G.filter(function(t){return t.id===T.id;})[0];var vs=me.verse.join(" ");
+  qs.push({prompt:"Which tenet goes with this verse?",ctx:vs,correct:me.name,opts:function(){return G.map(function(t){return t.name;});}});
+  qs.push({prompt:"Which reference goes with this verse?",ctx:vs,correct:me.ref,opts:function(){return G.map(function(t){return t.ref;});}});
+  qs.push({prompt:"Which verse goes with "+me.name+"?",ctx:null,correct:vs,opts:function(){return G.map(function(t){return t.verse.join(" ");});}});}
+ if(T.principle&&T.group){var PG=T.group;
+  qs.push({prompt:"Which number is this principle?",ctx:T.name,correct:"Principle #"+T.num,opts:function(){return PG.map(function(p){return"Principle #"+p.n;});}});
+  qs.push({prompt:"Which one is Principle #"+T.num+"?",ctx:null,correct:T.name,opts:function(){return PG.map(function(p){return p.name;});}});}
+ function draw(){if(q>=qs.length){el.innerHTML='<p class="'+(score===qs.length?"right":"muted")+'">You got '+score+' of '+qs.length+'.</p><button class="primary" id="again">Go again</button>';el.querySelector("#again").onclick=function(){q=0;score=0;draw();};return;}
+  var Q=qs[q],correct=Q.correct,opts=shuffle(Q.opts());answered=false;
+  el.innerHTML='<div class="desc">Question '+(q+1)+' of '+qs.length+'</div><h3>'+esc(Q.prompt)+'</h3>'+(Q.ctx?'<div class="verse" style="font-size:1.05rem;margin-bottom:8px">&ldquo;'+esc(Q.ctx)+'&rdquo;</div>':'')+opts.map(function(o,k){return'<button class="opt" data-k="'+k+'">'+esc(o)+'</button>';}).join("")+'<div id="fb"></div>';
+  el.querySelectorAll(".opt").forEach(function(b){b.onclick=function(){if(answered)return;answered=true;var ok=opts[+b.dataset.k]===correct;if(ok)score++;el.querySelectorAll(".opt").forEach(function(x){if(opts[+x.dataset.k]===correct)x.classList.add("right");});if(!ok)b.classList.add("wrong");el.querySelector("#fb").innerHTML='<p class="'+(ok?"right":"wrong")+'">'+(ok?"Correct.":"Not quite. The right answer is highlighted.")+'</p><button class="primary" id="nq">Next</button>';el.querySelector("#nq").onclick=function(){q++;draw();};};});}
+ draw();};
+/* Make It Yours */
+M.yours=function(el,T){var key="yours."+T.id;var d=load(key,{});
+ el.innerHTML='<h3>'+(st.cls==="adv"?"How do you apply it?":"What does it mean to you?")+'</h3><textarea id="mean" placeholder="Write it in your own words. Where does it show up in your life?">'+esc(d.mean||"")+'</textarea><div class="desc" id="sv"></div><h3 style="margin-top:14px">Teach it</h3><label class="chk"><input type="checkbox" id="taught" '+(d.taught?"checked":"")+'><span>I taught it to someone<br><span class="desc">Explain it and say it to a friend, parent or classmate.</span></span></label><div class="row"><input type="text" id="who" placeholder="Who did you teach? (optional)" value="'+esc(d.who||"")+'" style="flex:1"><span class="desc" id="td">'+(d.taught?"On "+esc(niceDate(d.date)):"")+'</span></div>';
+ function upd(){d.mean=el.querySelector("#mean").value;d.who=el.querySelector("#who").value;var t=el.querySelector("#taught").checked;if(t&&!d.taught)d.date=today();d.taught=t;if(!t)d.date=null;save(key,d);el.querySelector("#td").textContent=d.taught?"On "+niceDate(d.date):"";el.querySelector("#sv").textContent="Saved";}
+ el.querySelector("#mean").oninput=upd;el.querySelector("#who").oninput=upd;el.querySelector("#taught").onchange=upd;};
+
+/* ---------- Final check ---------- */
+function renderFinal(){var T=getText(st.text);var shown=false,rated=null;
+ function draw(){var s=sched(T.id);var h='<div class="row" style="justify-content:space-between"><button id="back">&larr; Setup</button><span class="pill">'+esc(T.ref)+'</span></div><h1>Final check</h1><p class="sub">Say the whole text from memory, out loud, without peeking. Then reveal it and rate yourself honestly.</p><div class="card">';
+  h+=shown?'<div class="verse">'+T.lines.map(function(l){return'<span class="ln">'+esc(l)+'</span>';}).join("")+'</div>':'<div class="verse">'+T.lines.map(function(l){return'<span class="ln"><span class="hide">'+esc(l)+'</span></span>';}).join("")+'</div>';
+  h+='</div>';
+  if(!shown)h+='<button class="primary" id="rev">I said it. Reveal.</button>';
+  else if(rated===null){h+='<h3>How did it go?</h3><div class="grid2">'+[["Missed a lot","Back to tomorrow"],["Shaky","Small step forward"],["Got it","Spaced out further"],["Perfect, no hesitation","Big jump"]].map(function(r,i){return'<button data-r="'+i+'" style="text-align:left"><b>'+r[0]+'</b><br><span class="desc">'+r[1]+'</span></button>';}).join("")+'</div>';}
+  else{h+='<div class="card"><p class="right" style="margin:0">Saved. Next review: <b>'+esc(niceDate(s.due))+'</b>.</p>'+(rated>=2&&!itemRec(beltItem(T.id)).done&&beltLabel(T.id)?'<p class="desc">When your instructor signs off, tick "'+esc(beltLabel(T.id))+'" in your belt record.</p>':'')+'</div><div class="row"><button class="primary" id="home">Back to setup</button><button id="again">Train again</button></div>';}
+  app.innerHTML=h;
+  document.getElementById("back").onclick=function(){st.screen="setup";render();};
+  var rv=document.getElementById("rev");if(rv)rv.onclick=function(){shown=true;draw();};
+  app.querySelectorAll("[data-r]").forEach(function(b){b.onclick=function(){rated=+b.dataset.r;rate(T.id,rated);draw();};});
+  var hm=document.getElementById("home");if(hm)hm.onclick=function(){st.screen="setup";render();};
+  var ag=document.getElementById("again");if(ag)ag.onclick=function(){st.screen="train";st.step=0;render();};}
+ draw();}
+
+function render(){cleanup();if(st.screen==="train"){if(!getText(st.text).lines.length||!st.methods.length)st.screen="setup";}
+ if(st.screen==="setup")renderSetup();else if(st.screen==="train")renderTrain();else renderFinal();window.scrollTo(0,0);}
+function beltLabel(id){var it=beltItem(id);return it?it.label:"";}
+st.text=load("lastText."+st.cls,classTexts()[0].id);
+render();
+})();
+</script>
+</body>
+</html>
