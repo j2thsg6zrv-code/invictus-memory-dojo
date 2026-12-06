@@ -196,7 +196,7 @@ function renderSetup(){
  var cl=creedLines();
  var h='<h1>Invictus <span>Memory Dojo</span></h1><p class="sub">Invictus Martial Arts &middot; '+esc(L.full)+'</p>';
  h+='<div class="row" style="margin-bottom:6px"><label class="desc" for="lvl">Level</label><select id="lvl" style="font:inherit;font-size:1rem;padding:9px 12px;border-radius:8px;border:1px solid var(--gold);background:#2b2f39;color:var(--text);min-width:220px">'+LEVELS.map(function(x){return'<option value="'+x.id+'"'+(x.id===st.cls?" selected":"")+'>'+esc(x.name)+'</option>';}).join("")+'</select></div>';
- var rs=resumeInfo();if(rs)h+='<div class="row" style="margin:4px 0 14px"><button class="primary" id="cont">Continue training</button><button id="restart">Restart this task</button><span class="desc">'+esc(rs.where)+'</span></div>';
+ var rs=resumeInfo(st.cls,st.text),TT=getText(st.text);if(TT.lines.length)h+='<div class="row" style="margin:4px 0 14px"><button class="primary" id="cont">'+(rs?"Continue training":"Start training")+'</button>'+(rs?'<button id="restart">Restart this task</button>':'')+'<span class="desc">'+esc(rs?rs.where:TT.name+" · not started yet")+'</span></div>';
  h+='<div class="card"><h3>Belt record</h3><div class="status" id="bstat">'+esc(beltStatus())+'</div><div style="margin-top:8px">';
  cfg.items.forEach(function(it,ix){var r=itemRec(it);h+='<div class="belt"><input type="checkbox" data-belt="'+ix+'" '+(r.done?"checked":"")+' style="transform:scale(1.3)"><span>'+esc(it.label)+'</span><label class="desc">'+esc(it.dateLabel||"Date")+' <input type="date" data-bdate="'+ix+'" value="'+(r.done?esc(r.date||""):"")+'" '+(r.done?"":"disabled")+' max="'+today()+'"></label></div>';});
  h+='</div></div>';
@@ -231,8 +231,8 @@ function renderSetup(){
  var cc=document.getElementById("cancelCreed");if(cc)cc.onclick=function(){st.editCreed=false;render();};
  var ec=document.getElementById("editCreed");if(ec)ec.onclick=function(){st.editCreed=true;render();};
  remBind();
- var cb=document.getElementById("cont");if(cb)cb.onclick=function(){var r=resumeInfo();if(!r)return;st.cls=r.cls;save("cls",st.cls);st.text=r.text;save("lastText."+st.cls,st.text);st.editCreed=false;st.screen=r.screen;st.step=r.step;render();};
- var rb=document.getElementById("restart");if(rb)rb.onclick=function(){var r=resumeInfo();if(!r)return;st.cls=r.cls;save("cls",st.cls);st.text=r.text;save("lastText."+st.cls,st.text);st.editCreed=false;st.screen=st.methods.length?"train":"final";st.step=0;render();};
+ var cb=document.getElementById("cont");if(cb)cb.onclick=function(){var r=resumeInfo(st.cls,st.text);st.editCreed=false;if(r){st.screen=r.screen;st.step=r.step;}else{st.screen=st.methods.length?"train":"final";st.step=0;}render();};
+ var rb=document.getElementById("restart");if(rb)rb.onclick=function(){st.editCreed=false;st.screen=st.methods.length?"train":"final";st.step=0;render();};
  document.getElementById("start").onclick=function(){st.screen="train";st.step=0;render();};
  document.getElementById("final").onclick=function(){st.screen="final";render();};
  app.querySelectorAll("[data-belt]").forEach(function(el){el.onchange=function(){var it=beltCfg().items[+el.dataset.belt];setRec(it,el.checked?{done:true,date:today()}:null);render();};});
@@ -425,14 +425,14 @@ function remBind(){var c=remCfg();function put(ch){var n=remCfg();Object.keys(ch
  app.querySelectorAll("[data-rday]").forEach(function(el){el.onchange=function(){var ds=DAYS.map(function(d){return d[0];}).filter(function(d){return d===el.dataset.rday?el.checked:remCfg().days.indexOf(d)>=0;});put({days:ds,set:false});render();};});
  var ri=document.getElementById("remIcs");if(ri)ri.onclick=function(){var blob=new Blob([remIcs(remCfg())],{type:"text/calendar;charset=utf-8"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="memory-dojo-reminder.ics";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},4000);put({set:true});render();};
  document.getElementById("remG").onclick=function(e){if(!remDays(remCfg()).length){e.preventDefault();return;}put({set:true});setTimeout(render,300);};}
-function resumeInfo(){var r=load("resume",null);if(!r||!r.text)return null;var cls=fixCls(r.cls),T=getText(r.text);if(!T.lines.length)return null;
+function resumeInfo(cls,text){var r=load("resume."+cls+"."+text,null);if(!r){var g=load("resume",null);if(g&&fixCls(g.cls)===cls&&g.text===text)r=g;}if(!r)return null;var T=getText(text);if(!T.lines.length)return null;
  var L=LEVELS.filter(function(x){return x.id===cls;})[0]||LEVELS[0];var list=METHODS.filter(function(m){return st.methods.indexOf(m.id)>=0;});
  var scr=r.screen==="final"?"final":"train",step=0,where;
  if(scr==="train"){if(!list.length)scr="final";else{for(var i=0;i<list.length;i++)if(list[i].id===r.method)step=i;}}
  where=L.name+" · "+T.name+" · "+(scr==="final"?"Final check":"Method "+(step+1)+" of "+list.length+": "+list[step].name);
- return{cls:cls,text:r.text,screen:scr,step:step,where:where};}
+ return{cls:cls,text:text,screen:scr,step:step,where:where};}
 function remember(){var list=METHODS.filter(function(m){return st.methods.indexOf(m.id)>=0;});var m=list[st.step];
- save("resume",{cls:st.cls,text:st.text,screen:st.screen,method:m?m.id:null});}
+ save("resume."+st.cls+"."+st.text,{screen:st.screen,method:m?m.id:null});}
 function render(){cleanup();if(st.screen==="train"){if(!getText(st.text).lines.length||!st.methods.length)st.screen="setup";}
  if(st.screen==="train"||st.screen==="final")remember();
  if(st.screen==="setup")renderSetup();else if(st.screen==="train")renderTrain();else renderFinal();window.scrollTo(0,0);}
