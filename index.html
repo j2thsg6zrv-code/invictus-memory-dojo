@@ -542,9 +542,11 @@ function topicKey(t){var k=String(t||"").toLowerCase().replace(/[^a-z]/g,"");
  if(/memory/.test(k))return"memory";if(/strik/.test(k))return"striking";if(/selfdef/.test(k))return"selfdefense";if(/block/.test(k))return"blocking";if(/spar/.test(k))return"sparring";if(/weapon/.test(k))return"weapon";return null;}
 function monthName(ym){var p=ym.split("-");return new Date(+p[0],p[1]-1,1).toLocaleDateString(undefined,{month:"long",year:"numeric"});}
 function shiftMonth(ym,n){var p=ym.split("-");var d=new Date(+p[0],p[1]-1+n,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
-/* Which rotations an event is for. Intro classes are for new students; fight clubs show for everyone. */
+/* Which rotations an event is for. Intro classes are for new students; fight clubs show for everyone; Beginning rotations train Mondays and Wednesdays. */
 function calShows(c,id){var k=String(c.topic||"").toLowerCase();if(c.levels)return c.levels.indexOf(id)>=0;
- if(/intro/.test(k))return false;return true;}
+ if(/intro/.test(k))return false;if(/fight\s*club/.test(k))return true;
+ if(/^(b1|beginners|b3)$/.test(id)){var p=c.d.split("-"),wd=new Date(+p[0],p[1]-1,+p[2]).getDay();return wd===1||wd===3;}
+ return true;}
 function calGroup(id){return id==="white"?"white":/^(b1|beginners|b3)$/.test(id)?"beginning":/^i\d$/.test(id)?"intermediate":null;}
 function fmtDay(iso,opt){var p=iso.split("-");return new Date(+p[0],p[1]-1,+p[2]).toLocaleDateString(undefined,opt||{weekday:"short",month:"short",day:"numeric"});}
 function renderCal(){var ym=st.calMonth||today().slice(0,7),L=level(),C=CURR[L.id]||CURR.white,M=CALS[ym],td=today();
