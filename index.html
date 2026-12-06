@@ -388,6 +388,7 @@ function renderFinal(){var T=getText(st.text);var shown=false,rated=null;
 
 /* ---------- Practice reminders ---------- */
 var DAYS=[["SU","Sun"],["MO","Mon"],["TU","Tue"],["WE","Wed"],["TH","Thu"],["FR","Fri"],["SA","Sat"]];
+var SITE_URL="https://j2thsg6zrv-code.github.io/invictus-memory-dojo/";
 var APP_URL="https://j2thsg6zrv-code.github.io/invictus-memory-dojo/";
 function remCfg(){var r=load("reminder",null)||{};return{freq:r.freq||"daily",days:r.days||["MO","WE","FR"],time:r.time||"18:00",set:!!r.set};}
 function remDays(c){return c.freq==="daily"?DAYS.map(function(d){return d[0];}):c.freq==="weekdays"?["MO","TU","WE","TH","FR"]:c.days;}
@@ -413,15 +414,16 @@ function remCard(){var c=remCfg();
  h+='<label class="desc" for="remTime">Time</label><input type="time" id="remTime" value="'+esc(c.time)+'" style="font:inherit;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:#2b2f39;color:var(--text)"></div>';
  if(c.freq==="custom")h+='<div class="row" style="margin-bottom:8px">'+DAYS.map(function(d){return'<label class="desc" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" data-rday="'+d[0]+'"'+(c.days.indexOf(d[0])>=0?" checked":"")+'>'+d[1]+'</label>';}).join("")+'</div>';
  var ok=remDays(c).length>0;
- h+='<div class="row"><button class="primary" id="remIcs"'+(ok?"":" disabled")+'>Add to my phone</button><a id="remG" href="'+(ok?esc(remGoogle(c)):"#")+'" target="_blank" rel="noopener"><button tabindex="-1"'+(ok?"":" disabled")+'>Add to Google Calendar</button></a></div>';
- h+='<p class="desc" style="margin-bottom:0">'+(ok?(c.set?"Reminder set: ":"Will remind you: ")+esc(remSummary(c))+".":"Pick at least one day.")+' On iPhone, tap <b>Add to my phone</b>, then open the file and tap <b>Add All</b>. On Android, use <b>Add to Google Calendar</b>, then tap <b>Save</b>. To change it later, delete the old event in your calendar and add a new one.</p></div>';
+ var inClaude=APP_URL!==SITE_URL;
+ h+='<div class="row">'+(inClaude?'<a href="'+SITE_URL+'" target="_blank" rel="noopener"><button class="primary" tabindex="-1">Open the website to add to iPhone</button></a>':'<button class="primary" id="remIcs"'+(ok?"":" disabled")+'>Add to my phone</button>')+'<a id="remG" href="'+(ok?esc(remGoogle(c)):"#")+'" target="_blank" rel="noopener"><button tabindex="-1"'+(ok?"":" disabled")+'>Add to Google Calendar</button></a></div>';
+ h+='<p class="desc" style="margin-bottom:0">'+(ok?(c.set?"Reminder set: ":"Will remind you: ")+esc(remSummary(c))+".":"Pick at least one day.")+' '+(inClaude?'iPhone calendar files can only be added from the Memory Dojo website.':'On iPhone, tap <b>Add to my phone</b>, then open the file and tap <b>Add All</b>.')+' On Android, use <b>Add to Google Calendar</b>, then tap <b>Save</b>. To change it later, delete the old event in your calendar and add a new one.</p></div>';
  return h;}
 function remBind(){var c=remCfg();function put(ch){var n=remCfg();Object.keys(ch).forEach(function(k){n[k]=ch[k];});save("reminder",n);}
  var f=document.getElementById("remFreq");if(!f)return;
  f.onchange=function(){put({freq:f.value,set:false});render();};
  document.getElementById("remTime").onchange=function(){if(this.value){put({time:this.value,set:false});render();}};
  app.querySelectorAll("[data-rday]").forEach(function(el){el.onchange=function(){var ds=DAYS.map(function(d){return d[0];}).filter(function(d){return d===el.dataset.rday?el.checked:remCfg().days.indexOf(d)>=0;});put({days:ds,set:false});render();};});
- document.getElementById("remIcs").onclick=function(){var blob=new Blob([remIcs(remCfg())],{type:"text/calendar;charset=utf-8"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="memory-dojo-reminder.ics";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},4000);put({set:true});render();};
+ var ri=document.getElementById("remIcs");if(ri)ri.onclick=function(){var blob=new Blob([remIcs(remCfg())],{type:"text/calendar;charset=utf-8"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="memory-dojo-reminder.ics";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},4000);put({set:true});render();};
  document.getElementById("remG").onclick=function(e){if(!remDays(remCfg()).length){e.preventDefault();return;}put({set:true});setTimeout(render,300);};}
 function resumeInfo(){var r=load("resume",null);if(!r||!r.text)return null;var cls=fixCls(r.cls),T=getText(r.text);if(!T.lines.length)return null;
  var L=LEVELS.filter(function(x){return x.id===cls;})[0]||LEVELS[0];var list=METHODS.filter(function(m){return st.methods.indexOf(m.id)>=0;});
