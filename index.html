@@ -542,12 +542,15 @@ function topicKey(t){var k=String(t||"").toLowerCase().replace(/[^a-z]/g,"");
  if(/memory/.test(k))return"memory";if(/strik/.test(k))return"striking";if(/selfdef/.test(k))return"selfdefense";if(/block/.test(k))return"blocking";if(/spar/.test(k))return"sparring";if(/weapon/.test(k))return"weapon";return null;}
 function monthName(ym){var p=ym.split("-");return new Date(+p[0],p[1]-1,1).toLocaleDateString(undefined,{month:"long",year:"numeric"});}
 function shiftMonth(ym,n){var p=ym.split("-");var d=new Date(+p[0],p[1]-1+n,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
+/* Which rotations an event is for. Intro classes are for new students; fight clubs show for everyone. */
+function calShows(c,id){var k=String(c.topic||"").toLowerCase();if(c.levels)return c.levels.indexOf(id)>=0;
+ if(/intro/.test(k))return false;return true;}
 function calGroup(id){return id==="white"?"white":/^(b1|beginners|b3)$/.test(id)?"beginning":/^i\d$/.test(id)?"intermediate":null;}
 function fmtDay(iso,opt){var p=iso.split("-");return new Date(+p[0],p[1]-1,+p[2]).toLocaleDateString(undefined,opt||{weekday:"short",month:"short",day:"numeric"});}
 function renderCal(){var ym=st.calMonth||today().slice(0,7),L=level(),C=CURR[L.id]||CURR.white,M=CALS[ym],td=today();
  var h='<div class="row" style="justify-content:space-between"><button id="calBack">&larr; Back to training</button></div>';
  h+='<h1>Class <span>calendar</span></h1><p class="sub">What your rotation covers in each class</p>';
- h+='<div class="row" style="margin-bottom:6px"><label class="desc" for="calLvl">My rotation</label><select id="calLvl" style="font:inherit;font-size:1rem;padding:9px 12px;border-radius:8px;border:1px solid var(--gold);background:#2b2f39;color:var(--text);min-width:220px">'+LEVELS.map(function(x){return'<option value="'+x.id+'"'+(x.id===st.cls?" selected":"")+'>'+esc(x.full)+'</option>';}).join("")+'</select></div>';
+ h+='<div class="card" style="margin-top:0"><span class="desc">Your rotation</span><h3 style="margin:2px 0 0">'+esc(L.full)+'</h3><p class="desc" style="margin:4px 0 0">Showing only what applies to this rotation. Change your level on the main page.</p></div>';
  h+='<div class="row" style="justify-content:space-between;margin:12px 0"><button id="calPrev">&larr;</button><h2 style="margin:0">'+esc(monthName(ym))+'</h2><button id="calNext">&rarr;</button></div>';
  if(!M){
   h+='<div class="card" style="text-align:center"><h3>No calendar uploaded</h3><p class="desc">The training calendar for '+esc(monthName(ym))+' hasn\'t been uploaded yet.</p><p class="desc" style="margin-bottom:0">Instructors: please upload this month\'s training calendar so students can see what each class covers.</p></div>';
@@ -556,7 +559,7 @@ function renderCal(){var ym=st.calMonth||today().slice(0,7),L=level(),C=CURR[L.i
   h+='<div class="card" style="border-color:var(--gold)"><h3>This month\'s memory work</h3><p style="margin:4px 0 0">'+esc(mw||"Advanced Training: keep applying the creed, the verse, all tenets and all principles.")+'</p>'+
    (M.stripe?'<p class="desc" style="margin:8px 0 0"><b>Stripe testing:</b> '+esc(fmtDay(M.stripe.from,{month:"long",day:"numeric"}))+' to '+esc(fmtDay(M.stripe.to,{month:"long",day:"numeric"}))+'</p>':'')+
    '<div style="margin-top:10px"><button data-calmem="1">Practise memory work</button></div></div>';
-  var rows=(M.classes||[]).map(function(c){return{d:c.d,c:c};}).concat((M.closed||[]).map(function(x){return{d:x.from,x:x};}));
+  var rows=(M.classes||[]).filter(function(c){return calShows(c,L.id);}).map(function(c){return{d:c.d,c:c};}).concat((M.closed||[]).map(function(x){return{d:x.from,x:x};}));
   rows.sort(function(a,b){return a.d.localeCompare(b.d);});
   rows.forEach(function(r){
    if(r.x){var cur=td>=r.x.from&&td<=r.x.to;h+='<div class="card" style="text-align:center;'+(cur?'border-color:var(--gold);':'')+(r.x.to<td?'opacity:.6;':'')+'"><h3 style="margin:0">'+esc(r.x.label)+'</h3><p class="desc" style="margin:4px 0 0">'+esc(fmtDay(r.x.from,{month:"short",day:"numeric"}))+' to '+esc(fmtDay(r.x.to,{month:"short",day:"numeric"}))+'</p></div>';return;}
@@ -571,7 +574,7 @@ function renderCal(){var ym=st.calMonth||today().slice(0,7),L=level(),C=CURR[L.i
  document.getElementById("calBack").onclick=function(){st.screen="setup";render();};
  document.getElementById("calPrev").onclick=function(){st.calMonth=shiftMonth(ym,-1);render();};
  document.getElementById("calNext").onclick=function(){st.calMonth=shiftMonth(ym,1);render();};
- document.getElementById("calLvl").onchange=function(){st.cls=this.value;save("cls",st.cls);st.text=load("lastText."+st.cls,classTexts()[0].id);render();};
+ 
  app.querySelectorAll("[data-calmem]").forEach(function(b){b.onclick=function(){st.screen="setup";render();};});}
 function resumeInfo(cls,text){var r=load("resume."+cls+"."+text,null);if(!r){var g=load("resume",null);if(g&&fixCls(g.cls)===cls&&g.text===text)r=g;}if(!r)return null;var T=getText(text);if(!T.lines.length)return null;
  var L=LEVELS.filter(function(x){return x.id===cls;})[0]||LEVELS[0];var list=METHODS.filter(function(m){return st.methods.indexOf(m.id)>=0;});
