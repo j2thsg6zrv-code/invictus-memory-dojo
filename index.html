@@ -261,7 +261,7 @@ function renderSetup(){
  var cl=creedLines();
  var h='<h1>Invictus <span>Memory Dojo</span></h1><p class="sub">Invictus Martial Arts &middot; '+esc(L.full)+'</p>';
  h+=acctCard();
- h+='<div class="row" style="margin-bottom:6px"><label class="desc" for="lvl">Level</label><select id="lvl" style="font:inherit;font-size:1rem;padding:9px 12px;border-radius:8px;border:1px solid var(--gold);background:#2b2f39;color:var(--text);min-width:220px">'+LEVELS.map(function(x){return'<option value="'+x.id+'"'+(x.id===st.cls?" selected":"")+'>'+esc(x.name)+'</option>';}).join("")+'</select></div>';
+ h+='<div class="row" style="margin-bottom:6px"><label class="desc" for="lvl">Level</label><select id="lvl" style="font:inherit;font-size:1rem;padding:9px 12px;border-radius:8px;border:1px solid var(--gold);background:#2b2f39;color:var(--text);min-width:220px">'+LEVELS.map(function(x){return'<option value="'+x.id+'"'+(x.id===st.cls?" selected":"")+'>'+esc(x.name)+'</option>';}).join("")+'</select><button id="calOpen">&#128197; Class calendar</button></div>';
  var rs=resumeInfo(st.cls,st.text),TT=getText(st.text);if(TT.lines.length)h+='<div class="row" style="margin:4px 0 14px"><button class="primary" id="cont">'+(rs?"Continue training":"Start training")+'</button>'+(rs?'<button id="restart">Restart this task</button>':'')+'<span class="desc">'+esc(rs?rs.where:TT.name+" · not started yet")+'</span></div>';
  h+='<div class="card"><h3>Belt record</h3><div class="status" id="bstat">'+esc(beltStatus())+'</div><div style="margin-top:8px">';
  cfg.items.forEach(function(it,ix){var r=itemRec(it);h+='<div class="belt"><input type="checkbox" data-belt="'+ix+'" '+(r.done?"checked":"")+' style="transform:scale(1.3)"><span>'+esc(it.label)+'</span><label class="desc">'+esc(it.dateLabel||"Date")+' <input type="date" data-bdate="'+ix+'" value="'+(r.done?esc(r.date||""):"")+'" '+(r.done?"":"disabled")+' max="'+today()+'"></label></div>';});
@@ -298,6 +298,7 @@ function renderSetup(){
  var ec=document.getElementById("editCreed");if(ec)ec.onclick=function(){st.editCreed=true;render();};
  remBind();
  acctBind();
+ document.getElementById("calOpen").onclick=function(){st.screen="calendar";render();};
  var cb=document.getElementById("cont");if(cb)cb.onclick=function(){var r=resumeInfo(st.cls,st.text);st.editCreed=false;if(r){st.screen=r.screen;st.step=r.step;}else{st.screen=st.methods.length?"train":"final";st.step=0;}render();};
  var rb=document.getElementById("restart");if(rb)rb.onclick=function(){st.editCreed=false;st.screen=st.methods.length?"train":"final";st.step=0;render();};
  document.getElementById("start").onclick=function(){st.screen="train";st.step=0;render();};
@@ -492,6 +493,86 @@ function remBind(){var c=remCfg();function put(ch){var n=remCfg();Object.keys(ch
  app.querySelectorAll("[data-rday]").forEach(function(el){el.onchange=function(){var ds=DAYS.map(function(d){return d[0];}).filter(function(d){return d===el.dataset.rday?el.checked:remCfg().days.indexOf(d)>=0;});put({days:ds,set:false});render();};});
  var ri=document.getElementById("remIcs");if(ri)ri.onclick=function(){var blob=new Blob([remIcs(remCfg())],{type:"text/calendar;charset=utf-8"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="memory-dojo-reminder.ics";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},4000);put({set:true});render();};
  document.getElementById("remG").onclick=function(e){if(!remDays(remCfg()).length){e.preventDefault();return;}put({set:true});setTimeout(render,300);};}
+/* ---------- Class calendar ---------- */
+/* Monthly training calendars. Key "YYYY-MM"; each class: d=date, t=time (optional), topic, note (optional). */
+var CALS={
+ "2026-11":{
+  memory:{white:"Invictus Martial Arts Creed & Verse",beginning:"Kindness: “Be kind to one another, tender hearted, forgiving one another as God in Christ forgave you.” Ephesians 4:32 (ESV)",intermediate:"Principle #1: Maintain Situational Orientation"},
+  stripe:{from:"2026-11-16",to:"2026-11-19"},
+  closed:[{from:"2026-11-23",to:"2026-11-28",label:"Closed for Thanksgiving Break"}],
+  classes:[
+   {d:"2026-11-02",topic:"Blocking",note:"CC: #3 Burnout"},{d:"2026-11-03",topic:"Blocking",note:"CC: #3 Burnout"},
+   {d:"2026-11-04",topic:"Weapon Defense",note:"CC: #4 Races"},{d:"2026-11-05",topic:"Weapon Defense",note:"CC: #4 Races"},
+   {d:"2026-11-06",topic:"Fight Club",t:"6pm"},
+   {d:"2026-11-09",topic:"Sparring",note:"CC: #5 Power Stations"},{d:"2026-11-10",topic:"Sparring",note:"CC: #5 Power Stations"},
+   {d:"2026-11-11",topic:"Striking",note:"CC: #6 Classic"},{d:"2026-11-12",topic:"Striking",note:"CC: #6 Classic"},
+   {d:"2026-11-13",topic:"Intro Classes",note:"Kids: 5pm · Adults: 6:30pm"},
+   {d:"2026-11-16",topic:"Self-Defense",note:"CC: #7 Partners"},{d:"2026-11-17",topic:"Self-Defense",note:"CC: #7 Partners"},
+   {d:"2026-11-18",topic:"Blocking",note:"CC: #8 Roll the Dice"},{d:"2026-11-19",topic:"Blocking",note:"CC: #8 Roll the Dice"},
+   {d:"2026-11-30",topic:"Weapon Defense",note:"CC: #9 Cones"}
+  ]},
+ "2026-12":{
+  memory:{white:"Invictus Martial Arts Creed & Verse",beginning:"Goodness: “Do not be overcome by evil but overcome evil with good.” Romans 12:21 (ESV)",intermediate:"Principle #2: Attempt to Avoid or Defuse Confrontation"},
+  stripe:{from:"2026-12-14",to:"2026-12-17"},
+  closed:[{from:"2026-12-21",to:"2027-01-02",label:"Closed for Christmas Break"}],
+  classes:[
+   {d:"2026-12-01",topic:"Weapon Defense",note:"CC: #9 Cones"},
+   {d:"2026-12-02",topic:"Sparring",note:"CC: #10 Speed Stations"},{d:"2026-12-03",topic:"Sparring",note:"CC: #10 Speed Stations"},
+   {d:"2026-12-04",topic:"Fight Club",t:"6pm"},
+   {d:"2026-12-07",topic:"Striking",note:"CC: #11 Classic"},{d:"2026-12-08",topic:"Striking",note:"CC: #11 Classic"},
+   {d:"2026-12-09",topic:"Self-Defense",note:"CC: #12 Survivor"},{d:"2026-12-10",topic:"Self-Defense",note:"CC: #12 Survivor"},
+   {d:"2026-12-11",topic:"Fight Club",t:"6pm"},
+   {d:"2026-12-14",topic:"Blocking",note:"CC: #13 Reverse"},{d:"2026-12-15",topic:"Blocking",note:"CC: #13 Reverse"},
+   {d:"2026-12-16",topic:"Weapon Defense",note:"CC: 12 Days of Christmas"},{d:"2026-12-17",topic:"Weapon Defense",note:"CC: 12 Days of Christmas"}
+  ]}
+};
+var CURR={
+ white:{memory:["Invictus Martial Arts Creed","Romans 8:31: “If God is for us, who can be against us?”"],striking:["Palm strikes","Jab","Cross","Front-leg snap kick","Rear-leg snap kick"],selfdefense:["Same-side wrist grab","Cross wrist grab"],blocking:["Front stance","Down block"],sparring:["Pattern #1: Jab, cross"],weapon:["12-count w/knife"]},
+ b1:{memory:["Love: Mark 12:30","Joy: Psalm 118:24","Peace: Psalms 34:14","Patience: Romans 8:25"],striking:["Horizontal elbow","Vertical elbow","Downward elbow","Front-leg side kick","Rear-leg side kick","Back kick"],selfdefense:["Rear-arm choke","Side head lock","Collar grab punch"],blocking:["Out block","In block"],sparring:["Pattern #3: Front-leg snap kick, jab, cross"],weapon:["Rear throat touch w/knife"]},
+ beginners:{memory:["Kindness: Ephesians 4:32","Goodness: Romans 12:21","Faithfulness: Proverbs 3:3","Gentleness: Matthew 11:29"],striking:["Front hammer fist","Rear hammer fist","Front uppercut","Rear uppercut","Front-leg round kick","Rear-leg round kick"],selfdefense:["Front bear hug, arms out","Front bear hug, arms trapped","Rear bear hug, arms out","Rear bear hug, arms trapped","Hair grab"],blocking:["Up block","Cross punch"],sparring:["Pattern #4: Front-leg round kick, jab, cross"],weapon:["Front touch w/knife"]},
+ b3:{memory:["Self-Control: Proverbs 25:28","Integrity: Colossians 3:23","Perseverance: Galatians 6:9","Respect: Luke 6:31"],striking:["Front hook","Rear hook","Backfist","Rear-leg thrust kick","Rear knees","Front knees"],selfdefense:["Front choke","Rear choke","Double wrist grab high","Double wrist grab low","Double wrist grab 2-on-1"],blocking:["Lunge punch"],sparring:["Pattern #2: Rear-leg snap kick, jab, cross"],weapon:["Back touch w/knife"]},
+ i1:{memory:["Principle #1: Maintain Situational Orientation","Principle #2: Attempt to Avoid or Defuse Confrontation","Principle #3: Understand the Psychology of the Fight","Principle #4: Rely on Natural Reflexes, Keep It Simple, and Be Efficient"],striking:["Turn kick","Combinations"],selfdefense:["Figure four takedown"],blocking:["Back stance","Combinations"],sparring:["Pattern #8: Turn kick, rear-leg round kick, jab, cross"],weapon:["Collar grab w/knife","Collar grab w/gun"]},
+ i2:{memory:["Principle #5: Target Vulnerable Points","Principle #6: Be Simultaneously Offensive and Defensive","Principle #7: Be Continuously Aggressive","Principle #8: Utilize Natural and Improvised Weapons"],striking:["Turn kick","Combinations"],selfdefense:["Arm bar takedown"],blocking:["Back stance","Combinations"],sparring:["Pattern #7: Rear-leg thrust kick, rear-leg round kick, jab, cross"],weapon:["Lunge w/knife","Arm grab w/gun"]},
+ i3:{memory:["Principle #1: Maintain Situational Orientation","Principle #2: Attempt to Avoid or Defuse Confrontation","Principle #3: Understand the Psychology of the Fight","Principle #4: Rely on Natural Reflexes, Keep It Simple, and Be Efficient"],striking:["Turn kick","Combinations"],selfdefense:["Wrist twist takedown"],blocking:["Back stance","Combinations"],sparring:["Pattern #6: Front-leg round kick, front-leg side kick, jab, cross"],weapon:["Overhead w/knife","Back touch w/gun"]},
+ i4:{memory:["Principle #5: Target Vulnerable Points","Principle #6: Be Simultaneously Offensive and Defensive","Principle #7: Be Continuously Aggressive","Principle #8: Utilize Natural and Improvised Weapons"],striking:["Turn kick","Combinations"],selfdefense:["Leg sweep takedown"],blocking:["Back stance","Combinations"],sparring:["Pattern #5: Front-leg side kick, jab, cross"],weapon:["Slash w/knife","Front touch w/gun"]},
+ adv:{memory:["Application of Invictus Martial Arts Creed","Application of Invictus Bible Verse","Application of all tenets","Application of all principles"],striking:["Application of strikes on the ground"],selfdefense:["Hip throw takedown","Application of escapes on the ground","Retzev"],blocking:["Turns"],sparring:[],weapon:["Application of knife and gun defense on the ground","Stick offense and defense"]}
+};
+var TOPIC_NAMES={memory:"Memory Work",striking:"Striking",selfdefense:"Self-Defense",blocking:"Formal Blocking",sparring:"Sparring",weapon:"Weapon Defense"};
+function topicKey(t){var k=String(t||"").toLowerCase().replace(/[^a-z]/g,"");
+ if(/memory/.test(k))return"memory";if(/strik/.test(k))return"striking";if(/selfdef/.test(k))return"selfdefense";if(/block/.test(k))return"blocking";if(/spar/.test(k))return"sparring";if(/weapon/.test(k))return"weapon";return null;}
+function monthName(ym){var p=ym.split("-");return new Date(+p[0],p[1]-1,1).toLocaleDateString(undefined,{month:"long",year:"numeric"});}
+function shiftMonth(ym,n){var p=ym.split("-");var d=new Date(+p[0],p[1]-1+n,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
+function calGroup(id){return id==="white"?"white":/^(b1|beginners|b3)$/.test(id)?"beginning":/^i\d$/.test(id)?"intermediate":null;}
+function fmtDay(iso,opt){var p=iso.split("-");return new Date(+p[0],p[1]-1,+p[2]).toLocaleDateString(undefined,opt||{weekday:"short",month:"short",day:"numeric"});}
+function renderCal(){var ym=st.calMonth||today().slice(0,7),L=level(),C=CURR[L.id]||CURR.white,M=CALS[ym],td=today();
+ var h='<div class="row" style="justify-content:space-between"><button id="calBack">&larr; Back to training</button></div>';
+ h+='<h1>Class <span>calendar</span></h1><p class="sub">What your rotation covers in each class</p>';
+ h+='<div class="row" style="margin-bottom:6px"><label class="desc" for="calLvl">My rotation</label><select id="calLvl" style="font:inherit;font-size:1rem;padding:9px 12px;border-radius:8px;border:1px solid var(--gold);background:#2b2f39;color:var(--text);min-width:220px">'+LEVELS.map(function(x){return'<option value="'+x.id+'"'+(x.id===st.cls?" selected":"")+'>'+esc(x.full)+'</option>';}).join("")+'</select></div>';
+ h+='<div class="row" style="justify-content:space-between;margin:12px 0"><button id="calPrev">&larr;</button><h2 style="margin:0">'+esc(monthName(ym))+'</h2><button id="calNext">&rarr;</button></div>';
+ if(!M){
+  h+='<div class="card" style="text-align:center"><h3>No calendar uploaded</h3><p class="desc">The training calendar for '+esc(monthName(ym))+' hasn\'t been uploaded yet.</p><p class="desc" style="margin-bottom:0">Instructors: please upload this month\'s training calendar so students can see what each class covers.</p></div>';
+ }else{
+  var g=calGroup(L.id),mw=g&&M.memory?M.memory[g]:null;
+  h+='<div class="card" style="border-color:var(--gold)"><h3>This month\'s memory work</h3><p style="margin:4px 0 0">'+esc(mw||"Advanced Training: keep applying the creed, the verse, all tenets and all principles.")+'</p>'+
+   (M.stripe?'<p class="desc" style="margin:8px 0 0"><b>Stripe testing:</b> '+esc(fmtDay(M.stripe.from,{month:"long",day:"numeric"}))+' to '+esc(fmtDay(M.stripe.to,{month:"long",day:"numeric"}))+'</p>':'')+
+   '<div style="margin-top:10px"><button data-calmem="1">Practise memory work</button></div></div>';
+  var rows=(M.classes||[]).map(function(c){return{d:c.d,c:c};}).concat((M.closed||[]).map(function(x){return{d:x.from,x:x};}));
+  rows.sort(function(a,b){return a.d.localeCompare(b.d);});
+  rows.forEach(function(r){
+   if(r.x){var cur=td>=r.x.from&&td<=r.x.to;h+='<div class="card" style="text-align:center;'+(cur?'border-color:var(--gold);':'')+(r.x.to<td?'opacity:.6;':'')+'"><h3 style="margin:0">'+esc(r.x.label)+'</h3><p class="desc" style="margin:4px 0 0">'+esc(fmtDay(r.x.from,{month:"short",day:"numeric"}))+' to '+esc(fmtDay(r.x.to,{month:"short",day:"numeric"}))+'</p></div>';return;}
+   var c=r.c,isToday=c.d===td,past=c.d<td,k=topicKey(c.topic),items=k?C[k]:null,stp=M.stripe&&c.d>=M.stripe.from&&c.d<=M.stripe.to;
+   h+='<div class="card" style="'+(isToday?'border-color:var(--gold);':'')+(past?'opacity:.6;':'')+'"><div class="row" style="justify-content:space-between"><h3 style="margin:0">'+esc(fmtDay(c.d))+(c.t?' <span class="desc" style="font-weight:400">'+esc(c.t)+'</span>':'')+'</h3><span>'+(isToday?'<span class="pill done">Today</span> ':'')+(stp?'<span class="pill">Stripe testing</span> ':'')+'<span class="pill" style="color:var(--text);border-color:var(--red)">'+esc(k?TOPIC_NAMES[k]:c.topic)+'</span></span></div>';
+   if(items&&items.length)h+='<ul style="margin:8px 0 0;padding-left:20px">'+items.map(function(x){return'<li>'+esc(x)+'</li>';}).join("")+'</ul>';
+   else if(k)h+='<p class="desc" style="margin:6px 0 0">Nothing is listed for '+esc(TOPIC_NAMES[k])+' in '+esc(L.full)+'. Ask your instructor.</p>';
+   if(c.note)h+='<p class="desc" style="margin:6px 0 0">'+esc(c.note)+'</p>';
+   h+='</div>';});
+ }
+ app.innerHTML=h;
+ document.getElementById("calBack").onclick=function(){st.screen="setup";render();};
+ document.getElementById("calPrev").onclick=function(){st.calMonth=shiftMonth(ym,-1);render();};
+ document.getElementById("calNext").onclick=function(){st.calMonth=shiftMonth(ym,1);render();};
+ document.getElementById("calLvl").onchange=function(){st.cls=this.value;save("cls",st.cls);st.text=load("lastText."+st.cls,classTexts()[0].id);render();};
+ app.querySelectorAll("[data-calmem]").forEach(function(b){b.onclick=function(){st.screen="setup";render();};});}
 function resumeInfo(cls,text){var r=load("resume."+cls+"."+text,null);if(!r){var g=load("resume",null);if(g&&fixCls(g.cls)===cls&&g.text===text)r=g;}if(!r)return null;var T=getText(text);if(!T.lines.length)return null;
  var L=LEVELS.filter(function(x){return x.id===cls;})[0]||LEVELS[0];var list=METHODS.filter(function(m){return st.methods.indexOf(m.id)>=0;});
  var scr=r.screen==="final"?"final":"train",step=0,where;
@@ -502,7 +583,7 @@ function remember(){var list=METHODS.filter(function(m){return st.methods.indexO
  save("resume."+st.cls+"."+st.text,{screen:st.screen,method:m?m.id:null});}
 function render(){cleanup();if(st.screen==="train"){if(!getText(st.text).lines.length||!st.methods.length)st.screen="setup";}
  if(st.screen==="train"||st.screen==="final")remember();
- if(st.screen==="setup")renderSetup();else if(st.screen==="train")renderTrain();else renderFinal();window.scrollTo(0,0);}
+ if(st.screen==="setup")renderSetup();else if(st.screen==="train")renderTrain();else if(st.screen==="calendar")renderCal();else renderFinal();window.scrollTo(0,0);}
 function beltLabel(id){var it=beltItem(id);return it?it.label:"";}
 st.text=load("lastText."+st.cls,classTexts()[0].id);
 render();
