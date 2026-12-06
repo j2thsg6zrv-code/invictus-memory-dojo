@@ -217,6 +217,7 @@ function renderSetup(){
  METHODS.forEach(function(m){h+='<label class="chk"><input type="checkbox" data-m="'+m.id+'" '+(st.methods.indexOf(m.id)>=0?"checked":"")+'><span><b>'+esc(m.name)+'</b><br><span class="desc">'+esc(m.d)+'</span></span></label>';});
  h+='</div><div class="row"><button class="primary" id="start" '+(!T.lines.length||!st.methods.length?"disabled":"")+'>Start training</button><button id="final" '+(!T.lines.length?"disabled":"")+'>Skip to final check</button></div>';
  if(!T.lines.length)h+='<p class="desc">Add the creed above to start training on it.</p>';
+ h+=remCard();
  h+='<div class="foot">Methods draw on common scripture-memory advice: say it aloud, chunk it, use first-letter prompts, practise recall, and review on a spaced schedule.</div><div class="foot status" id="sync" style="font-weight:400">'+esc(syncMsg)+'</div>';
  app.innerHTML=h;
 
@@ -229,6 +230,7 @@ function renderSetup(){
  var sc=document.getElementById("saveCreed");if(sc)sc.onclick=function(){save("creed",document.getElementById("creedBox").value);st.editCreed=false;render();};
  var cc=document.getElementById("cancelCreed");if(cc)cc.onclick=function(){st.editCreed=false;render();};
  var ec=document.getElementById("editCreed");if(ec)ec.onclick=function(){st.editCreed=true;render();};
+ remBind();
  var cb=document.getElementById("cont");if(cb)cb.onclick=function(){var r=resumeInfo();if(!r)return;st.cls=r.cls;save("cls",st.cls);st.text=r.text;save("lastText."+st.cls,st.text);st.editCreed=false;st.screen=r.screen;st.step=r.step;render();};
  var rb=document.getElementById("restart");if(rb)rb.onclick=function(){var r=resumeInfo();if(!r)return;st.cls=r.cls;save("cls",st.cls);st.text=r.text;save("lastText."+st.cls,st.text);st.editCreed=false;st.screen=st.methods.length?"train":"final";st.step=0;render();};
  document.getElementById("start").onclick=function(){st.screen="train";st.step=0;render();};
@@ -384,6 +386,43 @@ function renderFinal(){var T=getText(st.text);var shown=false,rated=null;
   var ag=document.getElementById("again");if(ag)ag.onclick=function(){st.screen="train";st.step=0;render();};}
  draw();}
 
+/* ---------- Practice reminders ---------- */
+var DAYS=[["SU","Sun"],["MO","Mon"],["TU","Tue"],["WE","Wed"],["TH","Thu"],["FR","Fri"],["SA","Sat"]];
+var APP_URL="https://j2thsg6zrv-code.github.io/invictus-memory-dojo/";
+function remCfg(){var r=load("reminder",null)||{};return{freq:r.freq||"daily",days:r.days||["MO","WE","FR"],time:r.time||"18:00",set:!!r.set};}
+function remDays(c){return c.freq==="daily"?DAYS.map(function(d){return d[0];}):c.freq==="weekdays"?["MO","TU","WE","TH","FR"]:c.days;}
+function remRule(c){return c.freq==="daily"?"RRULE:FREQ=DAILY":"RRULE:FREQ=WEEKLY;BYDAY="+remDays(c).join(",");}
+function p2(n){return String(n).padStart(2,"0");}
+function remFirst(c){var hm=c.time.split(":"),ds=remDays(c),now=new Date();for(var i=0;i<8;i++){var d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,+hm[0],+hm[1]);if(d>now&&ds.indexOf(DAYS[d.getDay()][0])>=0)return d;}return new Date(now.getTime()+864e5);}
+function icsStamp(d){return d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+"T"+p2(d.getHours())+p2(d.getMinutes())+"00";}
+function remSummary(c){var t=c.time.split(":"),h=+t[0],ap=h<12?"AM":"PM",hh=h%12||12,tt=hh+":"+t[1]+" "+ap;
+ if(c.freq==="daily")return"Every day at "+tt;if(c.freq==="weekdays")return"Weekdays at "+tt;
+ return DAYS.filter(function(d){return c.days.indexOf(d[0])>=0;}).map(function(d){return d[1];}).join(", ")+" at "+tt;}
+var REM_TITLE="Practice your verse - Invictus Memory Dojo";
+var REM_NOTE="Time to train! Open the Memory Dojo and tap Continue training: "+APP_URL;
+function remIcs(c){var s=remFirst(c),e=new Date(s.getTime()+15*6e4),u=Date.now()+"-"+Math.random().toString(36).slice(2)+"@invictus-memory-dojo";
+ var now=new Date(),stamp=now.getUTCFullYear()+p2(now.getUTCMonth()+1)+p2(now.getUTCDate())+"T"+p2(now.getUTCHours())+p2(now.getUTCMinutes())+"00Z";
+ return["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Invictus//Memory Dojo//EN","CALSCALE:GREGORIAN","METHOD:PUBLISH","BEGIN:VEVENT","UID:"+u,"DTSTAMP:"+stamp,"DTSTART:"+icsStamp(s),"DTEND:"+icsStamp(e),remRule(c),
+  "SUMMARY:"+REM_TITLE,"DESCRIPTION:"+REM_NOTE.replace(/[,;]/g,function(x){return"\\"+x;}),"URL:"+APP_URL,
+  "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+REM_TITLE,"TRIGGER:PT0M","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");}
+function remGoogle(c){var s=remFirst(c),e=new Date(s.getTime()+15*6e4),tz="";try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||"";}catch(x){}
+ return"https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(REM_TITLE)+"&details="+encodeURIComponent(REM_NOTE)+"&dates="+icsStamp(s)+"/"+icsStamp(e)+"&recur="+encodeURIComponent(remRule(c))+(tz?"&ctz="+encodeURIComponent(tz):"");}
+function remCard(){var c=remCfg();
+ var h='<h2>Practice reminders</h2><div class="card"><p class="desc" style="margin-top:0">Pick when you want to practise. We will add a repeating reminder with an alert to your phone\'s calendar.</p>';
+ h+='<div class="row" style="margin-bottom:8px"><label class="desc" for="remFreq">How often</label><select id="remFreq" style="font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#2b2f39;color:var(--text)">'+[["daily","Every day"],["weekdays","Weekdays (Mon to Fri)"],["custom","Choose days"]].map(function(o){return'<option value="'+o[0]+'"'+(c.freq===o[0]?" selected":"")+'>'+o[1]+'</option>';}).join("")+'</select>';
+ h+='<label class="desc" for="remTime">Time</label><input type="time" id="remTime" value="'+esc(c.time)+'" style="font:inherit;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:#2b2f39;color:var(--text)"></div>';
+ if(c.freq==="custom")h+='<div class="row" style="margin-bottom:8px">'+DAYS.map(function(d){return'<label class="desc" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" data-rday="'+d[0]+'"'+(c.days.indexOf(d[0])>=0?" checked":"")+'>'+d[1]+'</label>';}).join("")+'</div>';
+ var ok=remDays(c).length>0;
+ h+='<div class="row"><button class="primary" id="remIcs"'+(ok?"":" disabled")+'>Add to my phone</button><a id="remG" href="'+(ok?esc(remGoogle(c)):"#")+'" target="_blank" rel="noopener"><button tabindex="-1"'+(ok?"":" disabled")+'>Add to Google Calendar</button></a></div>';
+ h+='<p class="desc" style="margin-bottom:0">'+(ok?(c.set?"Reminder set: ":"Will remind you: ")+esc(remSummary(c))+".":"Pick at least one day.")+' On iPhone, tap <b>Add to my phone</b>, then open the file and tap <b>Add All</b>. On Android, use <b>Add to Google Calendar</b>, then tap <b>Save</b>. To change it later, delete the old event in your calendar and add a new one.</p></div>';
+ return h;}
+function remBind(){var c=remCfg();function put(ch){var n=remCfg();Object.keys(ch).forEach(function(k){n[k]=ch[k];});save("reminder",n);}
+ var f=document.getElementById("remFreq");if(!f)return;
+ f.onchange=function(){put({freq:f.value,set:false});render();};
+ document.getElementById("remTime").onchange=function(){if(this.value){put({time:this.value,set:false});render();}};
+ app.querySelectorAll("[data-rday]").forEach(function(el){el.onchange=function(){var ds=DAYS.map(function(d){return d[0];}).filter(function(d){return d===el.dataset.rday?el.checked:remCfg().days.indexOf(d)>=0;});put({days:ds,set:false});render();};});
+ document.getElementById("remIcs").onclick=function(){var blob=new Blob([remIcs(remCfg())],{type:"text/calendar;charset=utf-8"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="memory-dojo-reminder.ics";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},4000);put({set:true});render();};
+ document.getElementById("remG").onclick=function(e){if(!remDays(remCfg()).length){e.preventDefault();return;}put({set:true});setTimeout(render,300);};}
 function resumeInfo(){var r=load("resume",null);if(!r||!r.text)return null;var cls=fixCls(r.cls),T=getText(r.text);if(!T.lines.length)return null;
  var L=LEVELS.filter(function(x){return x.id===cls;})[0]||LEVELS[0];var list=METHODS.filter(function(m){return st.methods.indexOf(m.id)>=0;});
  var scr=r.screen==="final"?"final":"train",step=0,where;
