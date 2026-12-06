@@ -196,7 +196,7 @@ function renderSetup(){
  var cl=creedLines();
  var h='<h1>Invictus <span>Memory Dojo</span></h1><p class="sub">Invictus Martial Arts &middot; '+esc(L.full)+'</p>';
  h+='<div class="row" style="margin-bottom:6px"><label class="desc" for="lvl">Level</label><select id="lvl" style="font:inherit;font-size:1rem;padding:9px 12px;border-radius:8px;border:1px solid var(--gold);background:#2b2f39;color:var(--text);min-width:220px">'+LEVELS.map(function(x){return'<option value="'+x.id+'"'+(x.id===st.cls?" selected":"")+'>'+esc(x.name)+'</option>';}).join("")+'</select></div>';
- var rs=resumeInfo();if(rs)h+='<div class="row" style="margin:4px 0 14px"><button class="primary" id="cont">Continue training</button><span class="desc">'+esc(rs.where)+'</span></div>';
+ var rs=resumeInfo();if(rs)h+='<div class="row" style="margin:4px 0 14px"><button class="primary" id="cont">Continue training</button><button id="restart">Restart this task</button><span class="desc">'+esc(rs.where)+'</span></div>';
  h+='<div class="card"><h3>Belt record</h3><div class="status" id="bstat">'+esc(beltStatus())+'</div><div style="margin-top:8px">';
  cfg.items.forEach(function(it,ix){var r=itemRec(it);h+='<div class="belt"><input type="checkbox" data-belt="'+ix+'" '+(r.done?"checked":"")+' style="transform:scale(1.3)"><span>'+esc(it.label)+'</span><label class="desc">'+esc(it.dateLabel||"Date")+' <input type="date" data-bdate="'+ix+'" value="'+(r.done?esc(r.date||""):"")+'" '+(r.done?"":"disabled")+' max="'+today()+'"></label></div>';});
  h+='</div></div>';
@@ -230,6 +230,7 @@ function renderSetup(){
  var cc=document.getElementById("cancelCreed");if(cc)cc.onclick=function(){st.editCreed=false;render();};
  var ec=document.getElementById("editCreed");if(ec)ec.onclick=function(){st.editCreed=true;render();};
  var cb=document.getElementById("cont");if(cb)cb.onclick=function(){var r=resumeInfo();if(!r)return;st.cls=r.cls;save("cls",st.cls);st.text=r.text;save("lastText."+st.cls,st.text);st.editCreed=false;st.screen=r.screen;st.step=r.step;render();};
+ var rb=document.getElementById("restart");if(rb)rb.onclick=function(){var r=resumeInfo();if(!r)return;st.cls=r.cls;save("cls",st.cls);st.text=r.text;save("lastText."+st.cls,st.text);st.editCreed=false;st.screen=st.methods.length?"train":"final";st.step=0;render();};
  document.getElementById("start").onclick=function(){st.screen="train";st.step=0;render();};
  document.getElementById("final").onclick=function(){st.screen="final";render();};
  app.querySelectorAll("[data-belt]").forEach(function(el){el.onchange=function(){var it=beltCfg().items[+el.dataset.belt];setRec(it,el.checked?{done:true,date:today()}:null);render();};});
